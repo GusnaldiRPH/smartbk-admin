@@ -37,10 +37,12 @@ const HEADER_ALIASES: Record<string, string[]> = {
   dimension_code: ["kode dimensi", "dimensi", "kode dimensi (wajib)"],
 };
 
+/** Menyamakan kapitalisasi header supaya alias kolom spreadsheet dapat dicocokkan konsisten. */
 function normalizeKey(key: string) {
   return key.trim().toLowerCase();
 }
 
+/** Mencari nilai kolom menggunakan alias yang telah dinormalkan dari header spreadsheet. */
 function findField(row: Record<string, any>, field: keyof typeof HEADER_ALIASES): string {
   const aliases = HEADER_ALIASES[field];
   const normalizedRow: Record<string, any> = {};
@@ -55,6 +57,11 @@ function findField(row: Record<string, any>, field: keyof typeof HEADER_ALIASES)
   return "";
 }
 
+/**
+ * Mengimpor soal berbasis dimensi dari spreadsheet dengan opsi standar sesuai tipe asesmen.
+ * @param props Identitas asesmen, dimensi, opsi jawaban, dan callback pemilik modal.
+ * @returns Modal pemilihan file, validasi baris, serta ringkasan proses impor.
+ */
 export default function ImportQuestionsModal({
   assessmentId,
   assessmentType,
@@ -77,6 +84,7 @@ export default function ImportQuestionsModal({
       ? Math.max(...existingQuestions.map((q) => q.question_order)) + 1
       : 1;
 
+  /** Mengunduh template soal dan sheet referensi kode dimensi agar format impor konsisten. */
   const handleDownloadTemplate = () => {
     const wb = XLSX.utils.book_new();
 
@@ -99,6 +107,7 @@ export default function ImportQuestionsModal({
     XLSX.writeFile(wb, "template-import-soal.xlsx");
   };
 
+  /** Membaca dan memvalidasi isi spreadsheet tanpa menyimpan baris yang tidak cocok dengan asesmen. */
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -156,6 +165,7 @@ export default function ImportQuestionsModal({
   const validRows = parsedRows.filter((r) => !r.error);
   const invalidRows = parsedRows.filter((r) => r.error);
 
+  /** Menyimpan baris valid secara berurutan agar nomor soal tetap konsisten saat impor parsial. */
   const handleImport = async () => {
     if (validRows.length === 0) return;
     setSubmitting(true);
@@ -194,6 +204,7 @@ export default function ImportQuestionsModal({
     setSubmitting(false);
   };
 
+  /** Menghapus data parsing dan nama file agar pengguna bisa memulai impor baru. */
   const reset = () => {
     setParsedRows([]);
     setFileName("");

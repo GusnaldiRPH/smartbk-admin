@@ -33,8 +33,10 @@ const INPUT_TYPES: { value: FormInputType; label: string; hint: string; icon: ty
   { value: "single", label: "Pilihan tunggal", hint: "Pilih satu jawaban", icon: CircleDot },
   { value: "multiple", label: "Pilihan ganda", hint: "Boleh pilih lebih dari satu", icon: ListChecks },
 ];
+/** Mengambil metadata jenis input untuk label dan ikon yang ditampilkan pada daftar pertanyaan. */
 const typeMeta = (t: FormInputType) => INPUT_TYPES.find((x) => x.value === t)!;
 
+/** Menyediakan sakelar input yang melaporkan perubahan ke state pemiliknya. */
 function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   return (
     <button
@@ -57,6 +59,14 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
 
 /* ---------- Editor satu pertanyaan ---------- */
 
+/**
+ * Mengedit teks, tipe jawaban, pilihan, dan kewajiban satu pertanyaan form.
+ * @param initial Pertanyaan yang diedit; null ketika membuat pertanyaan baru.
+ * @param saving Menonaktifkan pengiriman selama penyimpanan berlangsung.
+ * @param onCancel Membatalkan editor.
+ * @param onSave Mengirim draft yang telah divalidasi ke halaman induk.
+ * @returns Editor pertanyaan form.
+ */
 function QuestionEditor({
   initial,
   saving,
@@ -76,8 +86,10 @@ function QuestionEditor({
   );
   const [error, setError] = useState<string | null>(null);
 
+  /** Mengganti teks pilihan tertentu tanpa mengubah urutan pilihan lain. */
   const setOption = (i: number, v: string) => setOptions((prev) => prev.map((o, idx) => (idx === i ? v : o)));
 
+  /** Memvalidasi draft agar pertanyaan pilihan memiliki opsi unik sebelum dikirim ke induk. */
   const handleSave = () => {
     if (!text.trim()) return setError("Teks pertanyaan wajib diisi.");
     let cleaned: string[] = [];
@@ -212,6 +224,7 @@ function QuestionEditor({
 
 /* ---------- Halaman ---------- */
 
+/** Mengelola pembuatan, pengeditan, penghapusan, dan urutan pertanyaan pada satu asesmen form. */
 export default function FormBuilderPage({ params }: { params: { id: string } }) {
   const [assessment, setAssessment] = useState<{ id: string; title: string; assessment_type: string } | null>(null);
   const [questions, setQuestions] = useState<FormQuestion[]>([]);
@@ -221,6 +234,7 @@ export default function FormBuilderPage({ params }: { params: { id: string } }) 
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  /** Memuat ulang daftar setelah perubahan agar urutan dan isi mengikuti database. */
   const reload = async () => {
     const q = await fetchFormQuestions(params.id);
     setQuestions(q);
@@ -236,6 +250,7 @@ export default function FormBuilderPage({ params }: { params: { id: string } }) 
       .finally(() => setLoading(false));
   }, [params.id]);
 
+  /** Menyimpan draft dengan nomor urut berikutnya, lalu menutup editor setelah berhasil. */
   const handleSave = async (draft: FormQuestionDraft) => {
     setSaving(true);
     try {
@@ -250,6 +265,7 @@ export default function FormBuilderPage({ params }: { params: { id: string } }) 
     }
   };
 
+  /** Menghapus pertanyaan setelah konfirmasi karena jawaban terkait dapat ikut terhapus. */
   const handleDelete = async (q: FormQuestion) => {
     if (
       !confirm(
@@ -268,6 +284,7 @@ export default function FormBuilderPage({ params }: { params: { id: string } }) 
     }
   };
 
+  /** Menukar posisi pertanyaan dengan tetangganya dan menyimpan urutan baru ke database. */
   const handleMove = async (index: number, dir: -1 | 1) => {
     const a = questions[index];
     const b = questions[index + dir];

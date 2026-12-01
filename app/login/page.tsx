@@ -27,6 +27,7 @@ const CHIPS = [
   { icon: BarChart3, label: "Skala Stres" },
 ];
 
+/** Menampilkan form masuk admin dan memvalidasi peran sebelum membuka dashboard. */
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -35,6 +36,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /** Mengautentikasi kredensial lalu menolak akun yang profilnya bukan admin. */
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);

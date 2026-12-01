@@ -2,6 +2,34 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { normalizeJenisKelamin, normalizeTanggal, upsertSiswaDanKelas } from "@/lib/adminKelasHelper";
 
+/**
+ * POST /api/students
+ *
+ * Membuat satu akun siswa baru beserta data profil dan penempatan kelasnya.
+ *
+ * Alasan pakai API Route (bukan query langsung dari browser):
+ *   SUPABASE_SERVICE_ROLE_KEY memiliki hak penuh tanpa RLS. Kunci ini hanya boleh
+ *   dipakai di sisi server agar tidak terekspos ke client/browser.
+ *
+ * Urutan operasi:
+ *   1. Validasi field wajib (nama, email, password, NIS, kelas, jenis kelamin, tanggal lahir).
+ *   2. Buat akun di Supabase Auth menggunakan service role (email_confirm: true agar tidak
+ *      perlu verifikasi email, karena admin yang mendaftarkan).
+ *   3. Upsert baris di tabel `profiles` (data login & peran siswa).
+ *   4. Panggil upsertSiswaDanKelas untuk mengisi tabel `siswa` dan menempatkan siswa
+ *      ke rombel kelas aktif di tabel `riwayat_kelas`.
+ *
+ * Strategi rollback (catch inner):
+ *   Jika tahap 3 atau 4 gagal setelah akun Auth sudah terbuat, lakukan rollback:
+ *   hapus baris `siswa`, hapus baris `profiles`, lalu hapus akun Auth.
+ *   Urutan hapus dari yang paling dependen ke yang paling dasar agar tidak ada
+ *   "akun hantu" (Auth user tanpa data profil) yang membuat siswa tidak bisa login
+ *   maupun didaftarkan ulang.
+ *
+ * @param req - Request JSON dengan field: full_name, email, password, class_name, nis,
+ *              jenis_kelamin, no_telepon, alamat, tempat_lahir, tanggal_lahir
+ * @returns JSON { success: true, id: string } atau { error: string }
+ */
 export async function POST(req: Request) {
   try {
     const body = await req.json();

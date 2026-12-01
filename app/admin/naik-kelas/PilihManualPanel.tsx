@@ -54,24 +54,26 @@ type Draft = {
   dipilih: boolean; // dicentang untuk aksi massal
 };
 
+/** Menentukan label status siswa yang tidak dipromosikan berdasarkan tingkat asalnya. */
 const labelTinggal = (tingkat: number) => (tingkat === 12 ? "Tidak lulus" : "Tinggal kelas");
+/** Menentukan label status promosi, dengan istilah kelulusan khusus untuk kelas XII. */
 const labelNaik = (tingkat: number) => (tingkat === 12 ? "Lulus" : "Naik");
 
-/** "X PPLG 1" -> { tingkat: 10, program: "PPLG", rombel: 1 } */
+/** Menguraikan kelas seperti "X PPLG 1" menjadi tingkat, program, dan rombel untuk promosi. */
 function bacaKelas(nama: string, tingkat: number): Parsed | null {
   const m = nama.trim().toUpperCase().match(/^(XII|XI|X)\s+(.+?)[\s-]*(\d+)?$/);
   if (!m) return null;
   return { tingkat, program: m[2].trim(), rombel: m[3] ? parseInt(m[3], 10) : 1 };
 }
 
-/** Pilihan jurusan tujuan untuk satu siswa. */
+/** Memilih jurusan yang sah untuk siswa sesuai tingkat asal dan status tinggal kelas. */
 function pilihanJurusan(p: Parsed, tinggal: boolean): string[] {
   if (tinggal) return [p.program];
   if (p.tingkat === 10) return JURUSAN_NAIK_DARI_X[p.program] ?? [p.program];
   return [p.program];
 }
 
-/** Nama kelas tujuan. null = belum dipilih, atau siswa XII yang lulus (tidak punya kelas baru). */
+/** Membentuk nama kelas tujuan; null menandai pilihan jurusan belum lengkap atau kelulusan XII. */
 function namaTujuan(p: Parsed, d: Draft): string | null {
   if (!d.program) return null;
   if (p.tingkat === 12 && !d.tinggal) return null;
@@ -93,6 +95,12 @@ interface Props {
   onLanjut: (hasil: HasilManual) => void;
 }
 
+/**
+ * Menyediakan pemetaan promosi per siswa dan aksi massal sebelum hasil diteruskan ke pratinjau.
+ * @param roster Siswa pada tahun ajaran aktif.
+ * @param onLanjut Mengirim daftar siap, bermasalah, belum ditempatkan, dan lulus.
+ * @returns Panel pemetaan kelas tujuan.
+ */
 export default function PilihManualPanel({ roster, onLanjut }: Props) {
   const parsed = useMemo(() => {
     const map = new Map<string, Parsed | null>();
@@ -174,9 +182,11 @@ export default function PilihManualPanel({ roster, onLanjut }: Props) {
     [roster, draft]
   );
 
+  /** Mengubah draft tujuan satu siswa tanpa memengaruhi pilihan siswa lain. */
   const ubah = (id: string, patch: Partial<Draft>) =>
     setDraft((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
 
+  /** Menerapkan perubahan draft ke beberapa siswa setelah memeriksa data kelas tiap siswa. */
   const ubahBanyak = (ids: string[], fn: (r: RosterItem, p: Parsed, d: Draft) => Partial<Draft>) =>
     setDraft((prev) => {
       const next = { ...prev };
@@ -189,6 +199,7 @@ export default function PilihManualPanel({ roster, onLanjut }: Props) {
       return next;
     });
 
+  /** Memilih atau membatalkan pilihan semua siswa yang terlihat dan dapat diatur. */
   const toggleSemuaTampil = () => {
     const nilai = !semuaTampilDipilih;
     ubahBanyak(tampilBisaDiatur.map((r) => r.siswa_id), () => ({ dipilih: nilai }));
@@ -209,12 +220,14 @@ export default function PilihManualPanel({ roster, onLanjut }: Props) {
 
   const nisTerbaca = useMemo(() => ambilNis(teksNis), [teksNis]);
 
+  /** Menghapus pilihan massal dan pesan hasil agar aksi baru tidak tercampur status lama. */
   const kosongkanPilihan = () => {
     ubahBanyak(dipilihIds, () => ({ dipilih: false }));
     setInfoBulk("");
     setInfoTempel(null);
   };
 
+  /** Mencocokkan NIS hasil tempel ke roster lalu memilih siswa yang ditemukan. */
   const terapkanTempel = () => {
     const byNis = new Map(roster.map((r) => [r.nis, r]));
     const ids: string[] = [];
@@ -251,6 +264,7 @@ export default function PilihManualPanel({ roster, onLanjut }: Props) {
     if (bulkJurusan && !jurusanTujuanOpsi.includes(bulkJurusan)) setBulkJurusan("");
   }, [jurusanTujuanOpsi, bulkJurusan]);
 
+  /** Mengubah jurusan siswa terpilih hanya jika jurusan tersebut valid untuk kelas asalnya. */
   const terapkanJurusanBulk = () => {
     if (!bulkJurusan) return;
     let berhasil = 0;
@@ -270,6 +284,7 @@ export default function PilihManualPanel({ roster, onLanjut }: Props) {
     );
   };
 
+  /** Menetapkan nomor rombel baru yang sama untuk seluruh siswa terpilih. */
   const terapkanRombelBulk = () => {
     if (!bulkRombel) return;
     const n = parseInt(bulkRombel, 10);
@@ -277,6 +292,7 @@ export default function PilihManualPanel({ roster, onLanjut }: Props) {
     setInfoBulk(`${dipilihIds.length} siswa dipindah ke rombel ${n}.`);
   };
 
+  /** Menandai siswa terpilih naik atau tinggal, sekaligus menghitung ulang opsi jurusannya. */
   const setTinggalBulk = (tinggal: boolean) => {
     ubahBanyak(dipilihIds, (_r, p) => {
       const pil = pilihanJurusan(p, tinggal);
@@ -287,6 +303,7 @@ export default function PilihManualPanel({ roster, onLanjut }: Props) {
     );
   };
 
+  /** Memvalidasi pemetaan seluruh roster lalu mengirim hasil terstruktur ke langkah pratinjau. */
   const lanjut = () => {
     const siap: SiapManual[] = [];
     const errorRows: ErrorManual[] = [];

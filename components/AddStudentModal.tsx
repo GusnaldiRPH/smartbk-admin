@@ -8,6 +8,12 @@ interface Props {
   onCreated: () => void;
 }
 
+/**
+ * Mengumpulkan identitas dan data kelas siswa baru untuk dikirim ke API server.
+ * @param onClose Menutup modal setelah berhasil atau saat dibatalkan.
+ * @param onCreated Meminta halaman daftar memuat ulang setelah siswa dibuat.
+ * @returns Formulir modal penambahan siswa.
+ */
 export default function AddStudentModal({ onClose, onCreated }: Props) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -22,6 +28,7 @@ export default function AddStudentModal({ onClose, onCreated }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /** Mengirim data form ke API agar pembuatan akun Auth dan profil berlangsung di server. */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);

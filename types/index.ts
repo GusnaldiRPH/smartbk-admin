@@ -1,5 +1,16 @@
+/**
+ * Definisi tipe data domain aplikasi SmartBK Admin.
+ * Tipe-tipe ini mencerminkan struktur tabel Supabase dan digunakan bersama
+ * di seluruh komponen, services, dan route handlers aplikasi web admin.
+ *
+ * CATATAN: Tipe ini tidak digenerate otomatis — perbarui manual jika skema DB berubah.
+ * Berbeda dengan smartbk-app yang punya database.ts (auto-generated dari Supabase CLI).
+ */
+
+/** Peran pengguna; menentukan akses di RLS dan navigasi aplikasi. */
 export type UserRole = "admin" | "siswa";
 
+/** Profil pengguna dari tabel `profiles`; id == auth.uid. */
 export interface Profile {
   id: string;
   email: string;
@@ -10,8 +21,10 @@ export interface Profile {
   avatar_url?: string | null;
 }
 
+/** Kategori layanan BK: "dasar" (Layanan Dasar) atau "perencanaan" (Perencanaan Individual). */
 export type ServiceCategory = "dasar" | "perencanaan";
 
+/** Layanan BK dari tabel `services`; mengelompokkan asesmen berdasarkan kategori. */
 export interface Service {
   id: string;
   title: string;
@@ -21,6 +34,14 @@ export interface Service {
   is_active: boolean;
 }
 
+/**
+ * Tipe asesmen yang didukung; menentukan cara penghitungan skor di scoring.ts:
+ * - scale / stress_scale: skor Likert tunggal
+ * - study_plan / learning_style: skor per dimensi (soal terikat ke dimensi)
+ * - disc: frekuensi pilihan dimensi perilaku D/I/S/C
+ * - rmib: ranking minat (skor terendah = prioritas tertinggi)
+ * - form: isian bebas tanpa skor
+ */
 export type AssessmentType =
   | "scale"
   | "study_plan"

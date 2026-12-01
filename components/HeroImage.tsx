@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ImagePlaceholder from "./ImagePlaceholder";
 
+/** Menampilkan ilustrasi utama dan fallback agar area hero tetap informatif saat gambar gagal dimuat. */
 export default function HeroImage() {
   const [failed, setFailed] = useState(false);
 

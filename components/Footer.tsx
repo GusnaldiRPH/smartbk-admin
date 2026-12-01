@@ -40,6 +40,7 @@ const COLUMNS = [
 
 const DOT = "radial-gradient(rgba(255,255,255,.85) 1.1px, transparent 1.4px)";
 
+/** Menggambarkan platform akses sebagai pola titik untuk melengkapi identitas footer. */
 function DotShape({ label, className }: { label: string; className: string }) {
   return (
     <div className="flex w-44 flex-col items-center gap-4 border-l border-white/15 px-6 py-3 text-xs font-medium text-white/80">
@@ -49,6 +50,7 @@ function DotShape({ label, className }: { label: string; className: string }) {
   );
 }
 
+/** Menyediakan tautan navigasi, ajakan mencoba, dan ringkasan platform pada bagian bawah halaman. */
 export default function Footer() {
   return (
     <footer className="relative overflow-hidden bg-primary-950 text-white">

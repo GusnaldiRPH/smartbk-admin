@@ -1,5 +1,11 @@
 import { ImageIcon } from "lucide-react";
 
+/**
+ * Menyajikan placeholder berlabel ketika aset gambar belum tersedia.
+ * @param label Keterangan yang membantu pengelola menemukan aset pengganti.
+ * @param className Kelas tambahan untuk menyesuaikan tata letak pemanggil.
+ * @returns Panel placeholder gambar.
+ */
 export default function ImagePlaceholder({
   label,
   className = "",

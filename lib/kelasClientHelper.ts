@@ -2,6 +2,7 @@ import { supabase } from "@/lib/supabaseClient";
 
 const ROMAWI: Record<string, number> = { X: 10, XI: 11, XII: 12 };
 
+/** Memvalidasi nama kelas yang dimasukkan admin dan memecahnya menjadi kode-kode terstruktur. */
 export function parseKelas(raw: string) {
   const m = raw.trim().toUpperCase().match(/^(XII|XI|X)\s+(\S+)\s+(\d+)$/);
   if (!m) return null;
@@ -13,6 +14,12 @@ export function parseKelas(raw: string) {
   };
 }
 
+/**
+ * Mengambil kelas pada tahun ajaran tertentu atau membuatnya berdasarkan program/konsentrasi.
+ * @param tahunAjaranId ID tahun ajaran tujuan.
+ * @param k Kelas yang telah lolos parseKelas.
+ * @returns ID baris kelas yang cocok atau baru dibuat.
+ */
 export async function ensureKelasId(tahunAjaranId: string, k: NonNullable<ReturnType<typeof parseKelas>>) {
   const { data: existing } = await supabase
     .from("kelas").select("id")

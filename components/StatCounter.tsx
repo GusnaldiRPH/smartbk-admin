@@ -8,11 +8,10 @@ interface StatCounterProps {
 }
 
 /**
- * StatCounter
- * Menerima value string seperti "5+", "100%", "2", "1", lalu
- * menganimasikan bagian angkanya dari 0 -> target ketika elemen
- * pertama kali terlihat di layar. Prefix/suffix non-angka (+, %, dst)
- * tetap dipertahankan apa adanya.
+ * Menganimasikan bagian angka statistik ketika terlihat sambil mempertahankan prefix dan suffix.
+ * @param value Teks statistik seperti "5+" atau "100%".
+ * @param duration Lama animasi dalam milidetik.
+ * @returns Nilai statistik dengan angka yang bertambah sampai target.
  */
 export default function StatCounter({ value, duration = 900 }: StatCounterProps) {
   const match = value.match(/\d+/);
@@ -35,6 +34,7 @@ export default function StatCounter({ value, duration = 900 }: StatCounterProps)
           started.current = true;
           const start = performance.now();
 
+          /** Memperbarui angka dengan kurva perlambatan agar animasi berhenti tepat di target. */
           const step = (now: number) => {
             const progress = Math.min((now - start) / duration, 1);
             // easeOutQuad biar terasa "landing" di akhir, bukan flat

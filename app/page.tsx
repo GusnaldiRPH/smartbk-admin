@@ -58,6 +58,7 @@ const pop = "border-2 border-primary-950 shadow-[4px_4px_0_#0a5036]";
 const btn = "inline-flex items-center gap-2 rounded-lg border-2 border-primary-950 text-sm font-bold px-5 py-3 shadow-[3px_3px_0_#0a5036] transition hover:-translate-y-0.5 hover:shadow-[5px_5px_0_#0a5036] active:translate-y-0 active:shadow-[1px_1px_0_#0a5036]";
 const marker = "bg-[linear-gradient(transparent_58%,#F4A93B_58%,#F4A93B_92%,transparent_92%)] px-1 [box-decoration-break:clone] [-webkit-box-decoration-break:clone]";
 
+/** Menggambar aksen pita dekoratif yang ditempelkan pada ilustrasi landing page. */
 function Tape({ className = "" }: { className?: string }) {
   return (
     <span
@@ -67,6 +68,7 @@ function Tape({ className = "" }: { className?: string }) {
   );
 }
 
+/** Menampilkan catatan dekoratif dengan tipografi tulisan tangan pada hero. */
 function Note({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={`absolute z-10 bg-[#FFF3B0] px-4 py-3 shadow-[2px_8px_14px_rgba(10,80,54,0.18)] ${hand.className} text-xl leading-tight ${className}`}>
@@ -75,6 +77,7 @@ function Note({ children, className = "" }: { children: React.ReactNode; classNa
   );
 }
 
+/** Menyeragamkan judul section dan subjudul agar hierarki landing page konsisten. */
 function Heading({ title, sub }: { title: string; sub?: string }) {
   return (
     <Reveal direction="up">
@@ -86,6 +89,7 @@ function Heading({ title, sub }: { title: string; sub?: string }) {
   );
 }
 
+/** Menyajikan halaman publik SmartBK beserta fitur, alur penggunaan, dan tautan unduhan. */
 export default function LandingPage() {
   return (
     <div className="relative overflow-x-clip bg-white text-ink" style={{ backgroundImage: RULED }}>

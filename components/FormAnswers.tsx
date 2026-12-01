@@ -3,6 +3,12 @@
 import { useEffect, useState } from "react";
 import { fetchFormAnswers, type FormAnswerItem } from "@/lib/assessmentAdminService";
 
+/**
+ * Memuat dan menampilkan jawaban form seorang siswa tanpa menampilkan jawaban lama setelah pergantian data.
+ * @param studentId ID pengguna siswa.
+ * @param assessmentId ID asesmen form yang jawabannya diminta.
+ * @returns Rincian jawaban, indikator loading, atau pesan kegagalan.
+ */
 export default function FormAnswers({
   studentId,
   assessmentId,

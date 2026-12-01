@@ -18,6 +18,7 @@ export function useAdminAuth() {
   useEffect(() => {
     let isMounted = true;
 
+    /** Memeriksa sesi dan role admin sebelum mengizinkan layout menampilkan halaman terlindungi. */
     const check = async () => {
       const { data: sessionData } = await supabase.auth.getSession();
       const user = sessionData.session?.user;
@@ -63,6 +64,7 @@ export function useAdminAuth() {
     };
   }, [router]);
 
+  /** Mengakhiri sesi Supabase dan mengarahkan kembali ke form login. */
   const logout = async () => {
     await supabase.auth.signOut();
     router.replace("/login");

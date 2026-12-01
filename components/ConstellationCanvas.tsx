@@ -17,6 +17,7 @@ interface Point {
   vy: number;
 }
 
+/** Menggambar jaringan partikel dekoratif dan menghentikan animasi saat reduce-motion aktif. */
 export default function ConstellationCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -39,6 +40,7 @@ export default function ConstellationCanvas() {
       vy: (Math.random() - 0.5) * 0.25,
     }));
 
+    /** Menyesuaikan ukuran kanvas ke viewport agar animasi tetap memenuhi layar setelah resize. */
     function handleResize() {
       width = canvas!.width = window.innerWidth;
       height = canvas!.height = window.innerHeight;
@@ -47,6 +49,7 @@ export default function ConstellationCanvas() {
 
     let rafId = 0;
 
+    /** Menggambar ulang posisi partikel serta garis yang hanya menghubungkan titik berdekatan. */
     function renderFrame() {
       ctx!.clearRect(0, 0, width, height);
 
@@ -81,6 +84,7 @@ export default function ConstellationCanvas() {
       }
     }
 
+    /** Menjadwalkan frame berikutnya agar simulasi bergerak terus selama halaman aktif. */
     function loop() {
       renderFrame();
       rafId = requestAnimationFrame(loop);

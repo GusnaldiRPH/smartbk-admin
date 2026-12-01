@@ -21,6 +21,11 @@ interface Props {
   onCancel: () => void;
 }
 
+/**
+ * Menampilkan konfirmasi aksi dengan status loading/error dan dua gaya tindakan.
+ * @param props Judul, rincian item, status, dan callback konfirmasi/pembatalan.
+ * @returns Dialog aksesibel atau null ketika dialog tidak dibuka.
+ */
 export default function ConfirmDialog({
   open,
   title,
@@ -38,6 +43,7 @@ export default function ConfirmDialog({
   // Esc menutup dialog (kecuali sedang memproses).
   useEffect(() => {
     if (!open) return;
+    /** Menahan penutupan lewat Escape selama aksi berjalan agar proses tidak terputus. */
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !loading) onCancel();
     };

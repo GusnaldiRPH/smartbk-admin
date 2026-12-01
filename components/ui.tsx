@@ -15,6 +15,7 @@ export const labelCls = "text-xs font-bold text-ink mb-1.5 block uppercase track
 export const controlCls =
   "w-full bg-white border border-primary-100 rounded-xl px-3.5 py-2.5 text-sm outline-none hover:border-primary-300 disabled:bg-surface disabled:text-muted disabled:cursor-not-allowed";
 
+/** Menyatukan judul halaman, ikon, subjudul, dan aksi agar header admin konsisten. */
 export function PageHeader({
   title,
   subtitle,
@@ -52,6 +53,7 @@ const AVATAR_GRADIENTS = [
   "from-green-400 to-green-700",
 ];
 
+/** Membentuk avatar inisial dengan warna deterministik agar identitas tetap konsisten antar-render. */
 export function Avatar({ name, size = 36 }: { name?: string | null; size?: number }) {
   const text = (name ?? "?").trim() || "?";
   const initials =
@@ -73,6 +75,7 @@ export function Avatar({ name, size = 36 }: { name?: string | null; size?: numbe
   );
 }
 
+/** Menampilkan header tabel yang menyatakan arah pengurutan dan meneruskan aksi klik. */
 export function SortTh({
   label,
   active,
@@ -102,6 +105,7 @@ export function SortTh({
   );
 }
 
+/** Menampilkan placeholder baris tabel agar tata letak stabil selama data dimuat. */
 export function TableSkeleton({ rows = 6 }: { rows?: number }) {
   return (
     <div className="p-5 flex flex-col gap-3">
@@ -116,6 +120,7 @@ export function TableSkeleton({ rows = 6 }: { rows?: number }) {
   );
 }
 
+/** Menjelaskan keadaan kosong dengan ikon dan pesan kontekstual pada tabel atau halaman. */
 export function EmptyState({ icon: Icon = SearchX, text }: { icon?: LucideIcon; text: string }) {
   return (
     <div className="px-5 py-12 flex flex-col items-center gap-3 text-center animate-fadeUp">
@@ -127,6 +132,7 @@ export function EmptyState({ icon: Icon = SearchX, text }: { icon?: LucideIcon; 
   );
 }
 
+/** Mengendalikan halaman daftar dan menampilkan rentang item tanpa melewati batas data. */
 export function Pagination({
   page,
   totalPages,

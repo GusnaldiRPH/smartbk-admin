@@ -7,6 +7,11 @@ import { fetchQuestionById } from "@/lib/assessmentService";
 import { Question } from "@/types";
 import { EmptyState, PageHeader } from "@/components/ui";
 
+/**
+ * Memuat soal berdasarkan ID rute dan menyediakan formulir untuk memperbaruinya.
+ * @param params Parameter rute yang berisi ID soal.
+ * @returns Halaman edit dengan status loading, formulir, atau keadaan tidak ditemukan.
+ */
 export default function EditQuestionPage({ params }: { params: { id: string } }) {
   const [question, setQuestion] = useState<Question | null>(null);
   const [loading, setLoading] = useState(true);

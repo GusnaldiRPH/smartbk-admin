@@ -27,6 +27,7 @@ type BarisSiap = {
 };
 type BarisError = { nis: string; kelasBaru: string; pesan: string };
 
+/** Menyajikan satu tahap proses kenaikan kelas dengan indikator status dan konten terkait. */
 function StepCard({
   n,
   title,
@@ -60,6 +61,7 @@ function StepCard({
   );
 }
 
+/** Mengatur pembuatan tahun ajaran, pratinjau promosi, pemindahan siswa, dan aktivasi tahun baru. */
 export default function NaikKelasPage() {
   const [tahunList, setTahunList] = useState<TahunAjaran[]>([]);
   const [tahunAktif, setTahunAktif] = useState<TahunAjaran | null>(null);
@@ -79,6 +81,7 @@ export default function NaikKelasPage() {
   const [selesai, setSelesai] = useState(false);
   const [mengaktifkan, setMengaktifkan] = useState(false);
 
+  /** Memuat tahun ajaran dan roster aktif bersama-sama untuk membangun alur promosi. */
   const load = async () => {
     setLoading(true);
     const [list, r] = await Promise.all([fetchTahunAjaranList(), fetchRosterAktif()]);
@@ -92,6 +95,7 @@ export default function NaikKelasPage() {
     load();
   }, []);
 
+  /** Membuat tahun ajaran tujuan dan memilihnya untuk langkah pemetaan kelas. */
   const handleBuatTahun = async () => {
     if (!namaTahunBaru.trim()) return;
     setMembuatTahun(true);
@@ -107,6 +111,7 @@ export default function NaikKelasPage() {
     }
   };
 
+  /** Menyimpan hasil pemetaan manual sebagai pratinjau sebelum ada perubahan database. */
   const handleLanjutManual = (h: HasilManual) => {
     setSiap(h.siap);
     setErrorRows(h.errorRows);
@@ -115,6 +120,7 @@ export default function NaikKelasPage() {
     setSelesai(false);
   };
 
+  /** Menerapkan seluruh perpindahan kelas dan kelulusan berdasarkan pratinjau yang disetujui. */
   const handleTerapkan = async () => {
     if (!tahunTarget) return;
     setMenerapkan(true);
@@ -147,6 +153,7 @@ export default function NaikKelasPage() {
     }
   };
 
+  /** Mengaktifkan tahun ajaran tujuan setelah promosi selesai dan memuat ulang roster. */
   const handleAktifkan = async () => {
     if (!tahunTarget) return;
     if (!confirm(`Aktifkan tahun ajaran "${tahunTarget.nama}" sekarang? Semua siswa akan langsung melihat kelas barunya.`)) return;

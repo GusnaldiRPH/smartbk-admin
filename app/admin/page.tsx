@@ -58,11 +58,13 @@ const TERBARU_LIMIT = 8;
 
 /* ---------- helpers ---------- */
 
+/** Menganimasikan angka statistik hingga target agar perubahan dashboard mudah terlihat. */
 function useCountUp(target: number, duration = 1000) {
   const [value, setValue] = useState(0);
   useEffect(() => {
     let raf = 0;
     const start = performance.now();
+    /** Memperbarui angka pada tiap frame dengan kurva perlambatan di akhir animasi. */
     const tick = (now: number) => {
       const p = Math.min((now - start) / duration, 1);
       setValue(Math.round(target * (1 - Math.pow(1 - p, 3)))); // easeOutCubic
@@ -74,6 +76,7 @@ function useCountUp(target: number, duration = 1000) {
   return value;
 }
 
+/** Mengubah waktu ISO menjadi jarak waktu relatif untuk daftar aktivitas terbaru. */
 function timeAgo(iso: string) {
   const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
   if (m < 1) return "baru saja";
@@ -85,11 +88,13 @@ function timeAgo(iso: string) {
   return new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 }
 
+/** Membandingkan dua hasil asesmen dari yang terbaru ke yang terlama. */
 const byDateDesc = (a: any, b: any) =>
   new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
 
 /* ---------- komponen kecil ---------- */
 
+/** Menampilkan kartu ringkasan statistik dengan angka yang dianimasikan. */
 function StatCard({
   card,
   value,
@@ -126,6 +131,7 @@ function StatCard({
   );
 }
 
+/** Menyediakan bingkai panel dashboard yang menyatukan judul, ikon, dan isi panel. */
 function Panel({
   title,
   subtitle,
@@ -169,6 +175,7 @@ const skeleton =
 
 /* ---------- halaman ---------- */
 
+/** Menggabungkan statistik, progres asesmen, dan aktivitas terbaru untuk dashboard admin. */
 export default function DashboardPage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [chartData, setChartData] = useState<{ title: string; count: number }[]>([]);

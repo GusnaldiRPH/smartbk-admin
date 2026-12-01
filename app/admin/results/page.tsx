@@ -40,6 +40,7 @@ type SortDir = "asc" | "desc";
 
 const PAGE_SIZE = 10;
 
+/** Menghitung banyaknya hasil per kategori untuk grafik satu asesmen. */
 function categoryCounts(rows: any[]) {
   const counts = new Map<string, number>();
   rows.forEach((r) => {
@@ -48,6 +49,7 @@ function categoryCounts(rows: any[]) {
   return Array.from(counts, ([name, value]) => ({ name, value }));
 }
 
+/** Menghitung distribusi hasil berdasarkan judul asesmen saat semua asesmen dipilih. */
 function assessmentDistributionCounts(rows: any[]) {
   const counts = new Map<string, number>();
   rows.forEach((r) => {
@@ -57,6 +59,7 @@ function assessmentDistributionCounts(rows: any[]) {
   return Array.from(counts, ([name, value]) => ({ name, value }));
 }
 
+/** Menampilkan rekap hasil asesmen dengan filter siswa, kelas, tingkat, kategori, dan grafik. */
 export default function AssessmentResultsPage() {
   const [assessments, setAssessments] = useState<
     Pick<Assessment, "id" | "title" | "assessment_type">[]
@@ -99,6 +102,7 @@ export default function AssessmentResultsPage() {
       .finally(() => setLoading(false));
   }, [assessmentId]);
 
+  /** Mengubah kolom/arah pengurutan hasil dan mereset posisi pagination. */
   const handleSort = (key: SortKey) => {
     if (sortKey === key) {
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -228,6 +232,7 @@ export default function AssessmentResultsPage() {
   const safePage = Math.min(page, totalPages);
   const pageItems = sorted.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
+  /** Membentuk properti sort untuk header tabel hasil. */
   const sortProps = (key: SortKey) => ({
     active: sortKey === key,
     dir: sortDir,

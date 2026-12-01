@@ -30,6 +30,7 @@ type SortDir = "asc" | "desc";
 
 const PAGE_SIZE = 10;
 
+/** Menampilkan daftar siswa yang dapat dicari, difilter, diurutkan, ditambah, dan dihapus. */
 export default function ManageStudentsPage() {
   const [students, setStudents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,6 +48,7 @@ export default function ManageStudentsPage() {
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [page, setPage] = useState(1);
 
+  /** Memuat ulang daftar siswa sambil menampilkan status loading pada tabel. */
   const loadStudents = () => {
     setLoading(true);
     fetchAllStudents()
@@ -58,17 +60,20 @@ export default function ManageStudentsPage() {
     loadStudents();
   }, []);
 
+  /** Membuka dialog konfirmasi untuk siswa terpilih dan membersihkan pesan error sebelumnya. */
   const askDelete = (student: any) => {
     setDeleteError(null);
     setToDelete(student);
   };
 
+  /** Menutup dialog hapus hanya jika permintaan belum berjalan. */
   const closeDelete = () => {
     if (deleting) return;
     setToDelete(null);
     setDeleteError(null);
   };
 
+  /** Memanggil API penghapusan akun siswa dan memperbarui tabel setelah berhasil. */
   const confirmDelete = async () => {
     if (!toDelete) return;
     setDeleting(true);
@@ -86,6 +91,7 @@ export default function ManageStudentsPage() {
     }
   };
 
+  /** Mengubah kolom/arah urut dan mengembalikan daftar ke halaman pertama. */
   const handleSort = (key: SortKey) => {
     if (sortKey === key) {
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -132,6 +138,7 @@ export default function ManageStudentsPage() {
   const safePage = Math.min(page, totalPages);
   const pageItems = sorted.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
+  /** Menyediakan state pengurutan untuk header kolom tabel. */
   const sortProps = (key: SortKey) => ({
     active: sortKey === key,
     dir: sortDir,

@@ -68,6 +68,7 @@ const TYPE_INFO: Record<string, { label: string; hint: string }> = {
 };
 // Pilihan saat membuat asesmen baru (study_plan sengaja tidak ada supaya tidak dobel).
 const TYPE_ORDER = ["form", "stress_scale", "learning_style", "disc", "rmib"];
+/** Mengambil label tampilan tipe asesmen, dengan key sebagai fallback untuk tipe lama. */
 const typeLabel = (t: string) => TYPE_INFO[t]?.label ?? t;
 
 // Tipe yang hasilnya dihitung per dimensi, jadi perlu daftar dimensi.
@@ -77,6 +78,7 @@ const ROMAWI: Record<number, string> = { 10: "X", 11: "XI", 12: "XII" };
 
 type DimRow = { id?: string; code: string; label: string; description: string };
 
+/** Menampilkan sakelar status yang tetap mengikuti state induk agar perubahan tersimpan terpusat. */
 function Switch({
   on,
   onChange,
@@ -108,6 +110,14 @@ function Switch({
 
 /* ---------- Modal tambah / edit ---------- */
 
+/**
+ * Form tambah/edit asesmen beserta sasaran tingkat dan dimensinya.
+ * @param initial Data asesmen saat mengedit; null untuk asesmen baru.
+ * @param services Daftar layanan yang dapat dipilih.
+ * @param onClose Menutup modal setelah proses selesai atau dibatalkan.
+ * @param onSaved Memperbarui daftar asesmen setelah penyimpanan berhasil.
+ * @returns Formulir modal pengelolaan asesmen.
+ */
 function AssessmentModal({
   initial,
   services,
@@ -179,20 +189,25 @@ function AssessmentModal({
     );
   }, [isEdit, isDim]);
 
+  /** Mengubah pilihan tingkat tanpa menduplikasi nilai yang sudah dipilih. */
   const toggleTingkat = (t: number) =>
     setTingkat((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
 
+  /** Memperbarui satu dimensi secara immutable agar state React terdeteksi. */
   const ubahDim = (i: number, patch: Partial<DimRow>) =>
     setDims((prev) => prev.map((d, idx) => (idx === i ? { ...d, ...patch } : d)));
 
+  /** Menambah dimensi kosong untuk diisi pada form. */
   const tambahDim = () => setDims((prev) => [...prev, { code: "", label: "", description: "" }]);
 
+  /** Menghapus dimensi dari form dan mencatat ID lama agar ikut dihapus saat simpan. */
   const hapusDim = (i: number) => {
     const d = dims[i];
     if (d.id) setHapusIds((prev) => [...prev, d.id as string]);
     setDims((prev) => prev.filter((_, idx) => idx !== i));
   };
 
+  /** Memastikan jumlah, kode unik, dan nama dimensi sudah valid sebelum menulis ke database. */
   const validasiDimensi = (): string | null => {
     if (dims.length < 2) return "Tambahkan minimal 2 dimensi.";
     const seen = new Set<string>();
@@ -206,6 +221,7 @@ function AssessmentModal({
     return null;
   };
 
+  /** Menyinkronkan dimensi asesmen, termasuk penghapusan, pembaruan, dan pembuatan baris baru. */
   const simpanDimensi = async (assessmentId: string) => {
     for (const hid of hapusIds) await deleteDimension(hid);
     setHapusIds([]);
@@ -230,6 +246,7 @@ function AssessmentModal({
     }
   };
 
+  /** Memvalidasi form lalu menyimpan asesmen dan dimensinya tanpa membuat duplikat saat percobaan ulang. */
   const handleSave = async () => {
     if (!title.trim()) return setError("Judul asesmen wajib diisi.");
     if (tingkat.length === 0) return setError("Pilih minimal satu tingkat kelas.");
@@ -525,6 +542,13 @@ function AssessmentModal({
 
 /* ---------- Modal konfirmasi hapus ---------- */
 
+/**
+ * Meminta konfirmasi sebelum menghapus asesmen beserta data turunannya.
+ * @param item Asesmen yang akan dihapus.
+ * @param onClose Menutup dialog tanpa menghapus.
+ * @param onDeleted Memuat ulang daftar setelah penghapusan berhasil.
+ * @returns Dialog konfirmasi dan status proses penghapusan.
+ */
 function DeleteModal({
   item,
   onClose,
@@ -537,6 +561,7 @@ function DeleteModal({
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /** Menghapus asesmen dan melaporkan kegagalan di dialog agar dapat ditindaklanjuti. */
   const handleDelete = async () => {
     setDeleting(true);
     setError(null);
@@ -594,6 +619,7 @@ function DeleteModal({
 
 /* ---------- Halaman ---------- */
 
+/** Menyediakan daftar asesmen, status aktif, dan alur tambah/edit/hapus untuk admin. */
 export default function ManageAssessmentsPage() {
   const [items, setItems] = useState<AssessmentAdmin[]>([]);
   const [services, setServices] = useState<ServiceOption[]>([]);
@@ -603,6 +629,7 @@ export default function ManageAssessmentsPage() {
   const [toDelete, setToDelete] = useState<AssessmentAdmin | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
+  /** Memuat asesmen dan layanan bersamaan agar form modal siap saat dibuka. */
   const load = () => {
     setLoading(true);
     setLoadError(null);
@@ -619,8 +646,10 @@ export default function ManageAssessmentsPage() {
     load();
   }, []);
 
+  /** Mencari nama layanan untuk ditampilkan pada kartu asesmen. */
   const serviceName = (id: string | null) => services.find((s) => s.id === id)?.title;
 
+  /** Mengubah status aktif secara optimistis dan mengembalikan state jika database gagal. */
   const handleToggle = async (a: AssessmentAdmin, value: boolean) => {
     setTogglingId(a.id);
     setItems((prev) => prev.map((x) => (x.id === a.id ? { ...x, is_active: value } : x))); // optimistis

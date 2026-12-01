@@ -23,6 +23,7 @@ export interface ServiceOption {
   category: string;
 }
 
+/** Mengambil layanan aktif untuk pilihan kategori pada form pengelolaan asesmen. */
 export async function fetchServiceOptions(): Promise<ServiceOption[]> {
   const { data, error } = await supabase
     .from("services")
@@ -33,6 +34,7 @@ export async function fetchServiceOptions(): Promise<ServiceOption[]> {
   return (data ?? []) as ServiceOption[];
 }
 
+/** Menggabungkan data asesmen dengan tingkat sasaran agar filter admin memakai satu model. */
 export async function fetchAssessmentsWithTingkat(): Promise<AssessmentAdmin[]> {
   const [aRes, tRes] = await Promise.all([
     supabase.from("assessments").select("*"),
@@ -64,6 +66,7 @@ export async function fetchAssessmentsWithTingkat(): Promise<AssessmentAdmin[]> 
     .sort((a, b) => a.title.localeCompare(b.title, "id"));
 }
 
+/** Mengambil kolom identitas minimum untuk memeriksa tipe asesmen pada builder. */
 export async function fetchAssessmentBasic(id: string) {
   const { data, error } = await supabase
     .from("assessments")
@@ -74,6 +77,7 @@ export async function fetchAssessmentBasic(id: string) {
   return data as { id: string; title: string; assessment_type: string };
 }
 
+/** Mengubah status publikasi asesmen tanpa menulis ulang konfigurasi lainnya. */
 export async function setAssessmentActive(id: string, isActive: boolean) {
   const { error } = await supabase.from("assessments").update({ is_active: isActive }).eq("id", id);
   if (error) throw error;
@@ -92,6 +96,11 @@ export interface SaveAssessmentInput {
   tingkat: number[];
 }
 
+/**
+ * Menyimpan konfigurasi asesmen dan menyinkronkan daftar tingkat sasaran.
+ * @param input Data asesmen, termasuk ID opsional saat memperbarui.
+ * @returns ID asesmen yang dibuat atau diperbarui.
+ */
 export async function saveAssessment(input: SaveAssessmentInput): Promise<string> {
   const payload = {
     title: input.title.trim(),
@@ -164,6 +173,7 @@ export interface FormQuestionDraft {
   options: string[];
 }
 
+/** Mengambil pertanyaan form berurutan dan memetakan metadata input dari scoring_rules. */
 export async function fetchFormQuestions(assessmentId: string): Promise<FormQuestion[]> {
   const { data, error } = await supabase
     .from("questions")
@@ -182,6 +192,12 @@ export async function fetchFormQuestions(assessmentId: string): Promise<FormQues
   }));
 }
 
+/**
+ * Menambah atau memperbarui pertanyaan form beserta aturan wajib dan opsi jawabannya.
+ * @param assessmentId ID asesmen pemilik pertanyaan.
+ * @param draft Isi pertanyaan dan konfigurasi input.
+ * @param nextOrder Nomor urut untuk pertanyaan baru.
+ */
 export async function saveFormQuestion(
   assessmentId: string,
   draft: FormQuestionDraft,
@@ -207,6 +223,7 @@ export async function saveFormQuestion(
   }
 }
 
+/** Menghapus pertanyaan form berdasarkan ID; error database diteruskan ke pemanggil. */
 export async function deleteFormQuestion(id: string) {
   const { error } = await supabase.from("questions").delete().eq("id", id);
   if (error) throw error;
@@ -218,6 +235,7 @@ export async function swapQuestionOrder(
   b: { id: string; order: number }
 ) {
   const tmp = Math.max(a.order, b.order) + 1000;
+  /** Menulis satu nomor urut dalam proses pertukaran bertahap agar kendala unik tidak bentrok. */
   const step = async (id: string, order: number) => {
     const { error } = await supabase.from("questions").update({ question_order: order }).eq("id", id);
     if (error) throw error;
@@ -246,6 +264,12 @@ function toAnswerList(sel: any): string[] {
   return [];
 }
 
+/**
+ * Menggabungkan definisi pertanyaan dengan jawaban siswa untuk ditampilkan di halaman detail.
+ * @param studentId ID pengguna siswa.
+ * @param assessmentId ID asesmen form.
+ * @returns Pertanyaan berurutan beserta jawaban yang telah dinormalkan menjadi daftar teks.
+ */
 export async function fetchFormAnswers(
   studentId: string,
   assessmentId: string

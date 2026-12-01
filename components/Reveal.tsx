@@ -14,16 +14,14 @@ interface RevealProps {
 }
 
 /**
- * Reveal
- * Membungkus children dan menganimasikannya (fade + slide) begitu
- * elemen masuk ke viewport. Pakai IntersectionObserver, tanpa
- * dependency tambahan (tidak perlu framer-motion).
- *
- * Props:
- * - delay: ms, jeda sebelum animasi mulai (untuk efek stagger)
- * - direction: "up" | "down" | "left" | "right" | "none"
- * - duration: ms, lama animasi
- * - once: kalau true (default) animasi cuma jalan sekali
+ * Menganimasikan konten saat masuk viewport dengan IntersectionObserver tanpa dependency tambahan.
+ * @param children Konten yang akan diberi efek masuk.
+ * @param className Kelas tambahan untuk wrapper.
+ * @param delay Jeda animasi dalam milidetik untuk efek berurutan.
+ * @param direction Arah pergeseran awal sebelum konten terlihat.
+ * @param duration Lama transisi dalam milidetik.
+ * @param once Jika true, animasi hanya berjalan pada kemunculan pertama.
+ * @returns Wrapper dengan transisi yang menghormati preferensi reduce-motion.
  */
 export default function Reveal({
   children,

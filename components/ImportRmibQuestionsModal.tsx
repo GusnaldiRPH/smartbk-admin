@@ -28,10 +28,16 @@ interface Props {
   onImported: () => void;
 }
 
+/** Menyamakan kapitalisasi label kolom sebelum dicocokkan dengan dimensi RMIB. */
 function normalizeKey(key: string) {
   return key.trim().toLowerCase();
 }
 
+/**
+ * Mengimpor kelompok pekerjaan RMIB dengan memastikan setiap dimensi memiliki nama pekerjaan.
+ * @param props Asesmen, dimensi, soal yang sudah ada, dan callback modal.
+ * @returns Modal untuk mengunduh template, memvalidasi file, dan meninjau hasil impor.
+ */
 export default function ImportRmibQuestionsModal({
   assessmentId,
   dimensions,
@@ -48,6 +54,7 @@ export default function ImportRmibQuestionsModal({
 
   const existingOrders = new Set(existingQuestions.map((q) => q.question_order));
 
+  /** Membuat template yang kolom pekerjaannya mengikuti label dimensi pada asesmen aktif. */
   const handleDownloadTemplate = () => {
     const exampleRow: Record<string, any> = { "Nomor Kelompok (wajib)": 1 };
     dimensions.forEach((d) => {
@@ -60,6 +67,7 @@ export default function ImportRmibQuestionsModal({
     XLSX.writeFile(wb, "template-import-soal-rmib.xlsx");
   };
 
+  /** Membaca file RMIB dan menolak nomor kelompok duplikat atau pekerjaan yang kosong. */
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -125,6 +133,7 @@ export default function ImportRmibQuestionsModal({
   const validRows = parsedRows.filter((r) => !r.error);
   const invalidRows = parsedRows.filter((r) => r.error);
 
+  /** Menyimpan kelompok valid beserta opsi pekerjaan yang terhubung ke kode dimensi. */
   const handleImport = async () => {
     if (validRows.length === 0) return;
     setSubmitting(true);
@@ -162,6 +171,7 @@ export default function ImportRmibQuestionsModal({
     setSubmitting(false);
   };
 
+  /** Membersihkan state file dan hasil validasi untuk memulai pemilihan ulang. */
   const reset = () => {
     setParsedRows([]);
     setFileName("");

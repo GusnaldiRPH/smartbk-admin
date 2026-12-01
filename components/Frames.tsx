@@ -6,6 +6,7 @@ interface FrameProps {
   alt?: string;
 }
 
+/** Membingkai gambar pratinjau dengan chrome browser agar tampil sebagai tangkapan layar web. */
 export function BrowserFrame({ label, src, alt }: FrameProps) {
   return (
     <div className="rounded-xl overflow-hidden border border-gray-200 shadow-lg bg-white">
@@ -28,6 +29,7 @@ export function BrowserFrame({ label, src, alt }: FrameProps) {
   );
 }
 
+/** Membingkai gambar pratinjau dalam bentuk perangkat ponsel untuk tampilan aplikasi mobile. */
 export function PhoneFrame({ label, src, alt }: FrameProps) {
   return (
     <div className="relative mx-auto border-gray-800 bg-gray-800 border-[12px] rounded-[2.5rem] h-[550px] w-[270px] shadow-xl">

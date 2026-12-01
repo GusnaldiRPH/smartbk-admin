@@ -5,6 +5,7 @@ import { PlusCircle } from "lucide-react";
 import QuestionForm from "@/components/QuestionForm";
 import { PageHeader } from "@/components/ui";
 
+/** Menyiapkan halaman pembuatan soal dan meneruskan asesmen dari query URL ke formulir. */
 export default function NewQuestionPage() {
   const searchParams = useSearchParams();
   const assessmentId = searchParams.get("assessmentId") ?? undefined;

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
+// Plus Jakarta Sans dipilih karena memiliki tampilan modern dan keterbacaan tinggi
+// untuk antarmuka dashboard; semua varian weight dimuat agar konsisten di seluruh halaman.
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
 
 export const metadata: Metadata = {
@@ -9,6 +11,11 @@ export const metadata: Metadata = {
   description: "Panel admin Guru BK — kelola soal, siswa, dan hasil asesmen.",
 };
 
+/**
+ * Layout akar aplikasi Next.js App Router.
+ * Menyuntikkan font global dan tag <html lang="id"> agar pembaca layar
+ * dan browser tahu konten berbahasa Indonesia.
+ */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id">

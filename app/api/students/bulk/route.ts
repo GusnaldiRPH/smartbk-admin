@@ -15,6 +15,11 @@ interface StudentRow {
   tanggal_lahir?: string;
 }
 
+/**
+ * Membuat atau memperbarui akun, profil, dan penempatan kelas untuk setiap siswa dalam satu batch.
+ * @param req Request JSON berisi array data siswa hasil impor.
+ * @returns Ringkasan status tiap baris agar kegagalan satu siswa tidak menghentikan baris lain.
+ */
 export async function POST(req: Request) {
   try {
     const { students } = (await req.json()) as { students: StudentRow[] };

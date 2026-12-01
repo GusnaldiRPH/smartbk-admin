@@ -11,10 +11,18 @@ interface Props {
   onSaved: () => void;
 }
 
+/**
+ * Menyusun ulang pertanyaan secara lokal sebelum menyimpan perubahan urutan yang diperlukan.
+ * @param questions Daftar soal yang sudah berurutan berdasarkan question_order.
+ * @param onClose Menutup modal setelah batal atau penyimpanan berhasil.
+ * @param onSaved Memuat ulang daftar soal setelah urutan tersimpan.
+ * @returns Modal pengaturan urutan soal.
+ */
 export default function ReorderQuestionsModal({ questions, onClose, onSaved }: Props) {
   const [order, setOrder] = useState<Question[]>(questions);
   const [saving, setSaving] = useState(false);
 
+  /** Menukar soal dengan posisi sebelumnya tanpa mengubah state saat sudah di posisi pertama. */
   const moveUp = (index: number) => {
     if (index === 0) return;
     const next = [...order];
@@ -22,6 +30,7 @@ export default function ReorderQuestionsModal({ questions, onClose, onSaved }: P
     setOrder(next);
   };
 
+  /** Menukar soal dengan posisi setelahnya tanpa melewati batas daftar. */
   const moveDown = (index: number) => {
     if (index === order.length - 1) return;
     const next = [...order];
@@ -29,6 +38,7 @@ export default function ReorderQuestionsModal({ questions, onClose, onSaved }: P
     setOrder(next);
   };
 
+  /** Menyimpan hanya nomor urut yang berubah agar permintaan ke database tetap minimal. */
   const handleSave = async () => {
     setSaving(true);
     try {

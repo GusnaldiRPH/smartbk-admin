@@ -30,6 +30,7 @@ export async function fetchAssessmentsForAdmin() {
   return data as Pick<Assessment, "id" | "title" | "assessment_type">[];
 }
 
+/** Mengambil satu asesmen lengkap untuk ditampilkan atau diedit pada panel admin. */
 export async function fetchAssessmentById(assessmentId: string) {
   const { data, error } = await supabase
     .from("assessments")
@@ -40,12 +41,14 @@ export async function fetchAssessmentById(assessmentId: string) {
   return data as Assessment;
 }
 
+/** Membuat asesmen dan mengembalikan baris hasil agar pemanggil mendapat ID database. */
 export async function createAssessment(payload: Omit<Assessment, "id">) {
   const { data, error } = await supabase.from("assessments").insert(payload).select().single();
   if (error) throw error;
   return data as Assessment;
 }
 
+/** Memperbarui kolom asesmen yang diberikan dan mengembalikan data setelah perubahan. */
 export async function updateAssessment(id: string, payload: Partial<Assessment>) {
   const { data, error } = await supabase
     .from("assessments")
@@ -57,6 +60,7 @@ export async function updateAssessment(id: string, payload: Partial<Assessment>)
   return data as Assessment;
 }
 
+/** Menghapus satu baris asesmen melalui client umum sesuai kebijakan database yang berlaku. */
 export async function deleteAssessment(id: string) {
   const { error } = await supabase.from("assessments").delete().eq("id", id);
   if (error) throw error;
@@ -74,18 +78,21 @@ export async function fetchAllQuestions(assessmentId?: string): Promise<Question
   return data as Question[];
 }
 
+/** Mengambil satu butir soal berdasarkan ID untuk mengisi form edit. */
 export async function fetchQuestionById(id: string): Promise<Question> {
   const { data, error } = await supabase.from("questions").select("*").eq("id", id).single();
   if (error) throw error;
   return data as Question;
 }
 
+/** Membuat butir soal dan mengembalikan baris tersimpan beserta ID-nya. */
 export async function createQuestion(payload: Omit<Question, "id">) {
   const { data, error } = await supabase.from("questions").insert(payload).select().single();
   if (error) throw error;
   return data as Question;
 }
 
+/** Memperbarui kolom soal yang berubah dan mengembalikan representasi terbaru dari database. */
 export async function updateQuestion(id: string, payload: Partial<Question>) {
   const { data, error } = await supabase
     .from("questions")
@@ -97,11 +104,13 @@ export async function updateQuestion(id: string, payload: Partial<Question>) {
   return data as Question;
 }
 
+/** Menghapus butir soal berdasarkan ID dan meneruskan kegagalan database ke pemanggil. */
 export async function deleteQuestion(id: string) {
   const { error } = await supabase.from("questions").delete().eq("id", id);
   if (error) throw error;
 }
 
+/** Mengambil dimensi asesmen sesuai urutan tampilan yang dikonfigurasi admin. */
 export async function fetchDimensionsForAssessment(assessmentId: string): Promise<Dimension[]> {
   const { data, error } = await supabase
     .from("assessment_dimensions")
@@ -112,6 +121,7 @@ export async function fetchDimensionsForAssessment(assessmentId: string): Promis
   return data as Dimension[];
 }
 
+/** Membuat dimensi asesmen dan mengembalikan baris yang telah memiliki ID database. */
 export async function createDimension(payload: Omit<Dimension, "id">) {
   const { data, error } = await supabase
     .from("assessment_dimensions")
@@ -122,6 +132,7 @@ export async function createDimension(payload: Omit<Dimension, "id">) {
   return data as Dimension;
 }
 
+/** Memperbarui data dimensi yang dipilih tanpa mengubah dimensi asesmen lainnya. */
 export async function updateDimension(id: string, payload: Partial<Dimension>) {
   const { data, error } = await supabase
     .from("assessment_dimensions")
@@ -133,6 +144,7 @@ export async function updateDimension(id: string, payload: Partial<Dimension>) {
   return data as Dimension;
 }
 
+/** Menghapus satu dimensi; pemanggil menerima error jika relasi database menolak perubahan. */
 export async function deleteDimension(id: string) {
   const { error } = await supabase.from("assessment_dimensions").delete().eq("id", id);
   if (error) throw error;
@@ -158,6 +170,7 @@ async function fetchAllRows<T>(
 }
 
 /** Semua siswa (role = "siswa"), dengan kelas dari riwayat_kelas (bukan dari profiles.class_name yang bisa basi). */
+/** Menggabungkan profil, NIS, dan kelas aktif agar daftar admin tidak bergantung pada cache kelas lama. */
 export async function fetchAllStudents() {
   const profiles = await fetchAllRows<{
     id: string; full_name: string; email: string; class_name: string | null; nis: string | null;
@@ -189,6 +202,7 @@ export async function fetchAllStudents() {
   });
 }
 
+/** Mengambil profil siswa beserta NIS dan nama kelas aktif jika baris siswa tersedia. */
 export async function fetchStudentById(id: string) {
   const { data: profile, error } = await supabase.from("profiles").select("*").eq("id", id).single();
   if (error) throw error;
@@ -234,6 +248,7 @@ export async function fetchAllResults(assessmentId?: string) {
 // ---------------------------------------------------------------------
 // Statistik ringkas untuk Dashboard
 // ---------------------------------------------------------------------
+/** Menghitung total siswa, asesmen, soal, dan hasil untuk kartu statistik dashboard. */
 export async function fetchDashboardStats() {
   const [studentsRes, assessmentsRes, questionsRes, resultsRes] = await Promise.all([
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "siswa"),
@@ -292,12 +307,14 @@ export async function fetchResultCountsByAssessment() {
 
 export type TahunAjaran = { id: string; nama: string; is_active: boolean };
 
+/** Mengambil daftar tahun ajaran dengan yang terbaru terlebih dahulu untuk alur kenaikan kelas. */
 export async function fetchTahunAjaranList(): Promise<TahunAjaran[]> {
   const { data, error } = await supabase.from("tahun_ajaran").select("*").order("nama", { ascending: false });
   if (error) throw error;
   return data as TahunAjaran[];
 }
 
+/** Membuat tahun ajaran baru dalam keadaan nonaktif agar dapat ditinjau sebelum diaktifkan. */
 export async function createTahunAjaran(nama: string): Promise<TahunAjaran> {
   const { data, error } = await supabase
     .from("tahun_ajaran").insert({ nama, is_active: false }).select().single();
@@ -305,6 +322,7 @@ export async function createTahunAjaran(nama: string): Promise<TahunAjaran> {
   return data as TahunAjaran;
 }
 
+/** Meminta fungsi database mengaktifkan satu tahun ajaran secara atomik. */
 export async function activateTahunAjaran(id: string) {
   const { error } = await supabase.rpc("aktifkan_tahun_ajaran", { p_id: id });
   if (error) throw error;

@@ -28,6 +28,7 @@ const FLOATING_ICONS: FloatingIcon[] = [
   { Icon: FileCheck2, top: "86%", left: "48%", size: 40, duration: 26, motion: "drift-a" },
 ];
 
+/** Menyediakan lapisan dekoratif yang tidak menghalangi interaksi konten halaman. */
 export default function AnimatedBackground() {
   return (
     <div

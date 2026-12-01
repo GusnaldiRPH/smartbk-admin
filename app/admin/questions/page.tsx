@@ -56,6 +56,7 @@ type SortDir = "asc" | "desc";
 
 const PAGE_SIZE = 10;
 
+/** Menyediakan pencarian, pengurutan, impor, pengeditan, dan penghapusan soal asesmen. */
 export default function ManageQuestionsPage() {
   const [assessments, setAssessments] = useState<
     Pick<Assessment, "id" | "title" | "assessment_type">[]
@@ -100,22 +101,26 @@ export default function ManageQuestionsPage() {
       .finally(() => setLoading(false));
   }, [assessmentId]);
 
+  /** Memuat ulang soal asesmen aktif setelah impor atau perubahan lainnya. */
   const reloadQuestions = () => {
     if (!assessmentId) return;
     fetchAllQuestions(assessmentId).then(setQuestions);
   };
 
+  /** Membuka dialog konfirmasi untuk soal yang dipilih dan menghapus pesan lama. */
   const askDelete = (q: Question) => {
     setDeleteError(null);
     setToDelete(q);
   };
 
+  /** Menutup dialog hapus hanya ketika permintaan penghapusan tidak sedang berjalan. */
   const closeDelete = () => {
     if (deleting) return;
     setToDelete(null);
     setDeleteError(null);
   };
 
+  /** Menghapus soal terpilih dan mempertahankan error di dialog bila database menolak. */
   const confirmDelete = async () => {
     if (!toDelete) return;
     setDeleting(true);
@@ -131,6 +136,7 @@ export default function ManageQuestionsPage() {
     }
   };
 
+  /** Mengubah kolom/arah urut dan mengembalikan tabel ke halaman pertama. */
   const handleSort = (key: SortKey) => {
     if (sortKey === key) {
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -175,6 +181,7 @@ export default function ManageQuestionsPage() {
     [questions]
   );
 
+  /** Menyediakan state sorting yang dibutuhkan komponen header tabel. */
   const sortProps = (key: SortKey) => ({
     active: sortKey === key,
     dir: sortDir,

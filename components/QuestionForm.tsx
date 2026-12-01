@@ -42,6 +42,12 @@ interface Props {
   defaultAssessmentId?: string;
 }
 
+/**
+ * Mengelola pembuatan atau pembaruan soal dengan cabang input khusus untuk DISC dan RMIB.
+ * @param editing Data soal saat mode edit; kosong untuk mode tambah.
+ * @param defaultAssessmentId Asesmen awal yang dipilih dari halaman pemanggil.
+ * @returns Form soal yang menyesuaikan opsi berdasarkan tipe asesmen.
+ */
 export default function QuestionForm({ editing, defaultAssessmentId }: Props) {
   const router = useRouter();
 
@@ -136,6 +142,7 @@ export default function QuestionForm({ editing, defaultAssessmentId }: Props) {
   const isDisc = assessmentType === DISC_TYPE;
   const isRmib = assessmentType === RMIB_TYPE;
 
+  /** Memvalidasi cabang tipe soal lalu menyimpan payload yang sesuai ke service asesmen. */
   const handleSave = async () => {
     if (!assessmentId) {
       alert("Pilih asesmen tujuan.");

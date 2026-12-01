@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
+/**
+ * Menghapus akun siswa beserta profilnya, sambil mempertahankan hasil asesmen historis.
+ * @param _req Request DELETE; tidak membutuhkan body.
+ * @param params Parameter rute yang berisi ID pengguna siswa.
+ * @returns Status penghapusan atau pesan kesalahan API.
+ */
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   const { id } = params;
   if (!id) {

@@ -1,0 +1,102 @@
+---
+trigger: always_on
+---
+
+# Gambaran Proyek
+- Proyek SmartBK: aplikasi bimbingan konseling (React Native + Supabase)
+- smartbk-app: aplikasi mobile
+- smartbk-admin: panel admin
+- Struktur folder:
+  - smartbk-app (Expo SDK 54, React Native 0.81, React 19, New Architecture):
+    - App.tsx & index.ts: Entry point aplikasi (SafeAreaProvider, ThemeProvider, AuthProvider, GestureHandlerRootView, RootNavigator).
+    - src/components/:
+      - assessment/: Komponen antarmuka pengerjaan tes (AssessmentIntro, LikertOption, CheckOption, RmibRankingList).
+      - common/: Komponen UI reusable (Header, BottomNav, Card, Button, Badge, Chip, Avatar, ProgressBar, ProgressRing, ThemeSwitcher).
+      - profile/: Komponen tab profil (SecuritySection untuk update password).
+    - src/config/: Konfigurasi klien Supabase (supabase.ts).
+    - src/constants/: Variabel tema, palet warna, dan styling (theme.ts).
+    - src/context/: State autentikasi global dan session listener (AuthContext.tsx).
+    - src/lib/: Helper query data akademik siswa dari view kelas_siswa_aktif dan tabel siswa (siswa.ts).
+    - src/navigation/:
+      - RootNavigator.tsx: Penentu alur navigasi berdasarkan sesi login & peran (AuthNavigator, AdminNavigator, StudentTabNavigator).
+      - AuthNavigator.tsx: Stack autentikasi (LoginScreen, ForgotPasswordScreen).
+      - StudentTabNavigator.tsx: Shell utama siswa dengan kustom bottom tab (Beranda, Riwayat, Profil) & drawer sidebar.
+      - StudentNavigator.tsx: Stack alur asesmen siswa (StudentDashboard, AssessmentList, AssessmentTaking, Result, LayananDasar, PerencanaanIndividual).
+      - AdminNavigator.tsx: Stack admin versi mobile (AdminDashboard, ManageStudents, StudentDetail, ManageQuestions, QuestionForm).
+    - src/screens/:
+      - Auth/: Layar login dan reset kata sandi.
+      - Student/: Layar siswa (dashboard utama, daftar asesmen per kategori layanan, pengerjaan asesmen, hasil & skor asesmen, riwayat, profil).
+      - Admin/: Layar admin mobile (dashboard guru BK, manajemen siswa, kelola soal).
+    - src/services/:
+      - assessmentService.ts: Query layanan, asesmen (terfilter berdasarkan tingkat kelas siswa), soal, penyimpanan jawaban, dan kalkulasi hasil.
+      - authService.ts: Operasi login, logout, get profile, ubah password, dan upload avatar.
+      - reportService.ts: Pembuatan laporan hasil asesmen dalam format PDF (window.print pada web, expo-print & expo-sharing pada native).
+    - src/theme/: Penyedia tema kustom dark/light mode (ThemeContext.tsx).
+    - src/types/: Definisi tipe TypeScript untuk entitas aplikasi dan skema database Supabase (index.ts, database.ts).
+    - src/utils/: Logika penilaian asesmen (scoring.ts), pemetaan icon (iconMap.ts), dan tema kategori (categoryTheme.ts).
+  - smartbk-admin (Next.js 14 App Router, Tailwind CSS):
+    - app/:
+      - page.tsx: Halaman landing publik SmartBK (fitur, panduan, call-to-action).
+      - login/page.tsx: Halaman autentikasi admin Guru BK.
+      - admin/layout.tsx: Layout wrapper dashboard admin dengan sidebar dan proteksi sesi (useAdminAuth).
+      - admin/page.tsx: Dashboard analitik (statistik total siswa, asesmen aktif, hasil terbaru, chart aktivitas).
+      - admin/assessments/: Manajemen asesmen & builder asesmen ([id]/builder/page.tsx) untuk konfigurasi butir soal, dimensi, dan tingkat kelas sasaran.
+      - admin/questions/: Bank soal asesmen (daftar soal, tambah baru new/page.tsx, edit [id]/page.tsx).
+      - admin/results/: Rekapitulasi hasil asesmen seluruh siswa, filter kelas/tingkat, serta ekspor data ke format PDF dan Excel.
+      - admin/students/: Manajemen data siswa (daftar siswa, detail profil & rekap hasil individual di [id]/page.tsx).
+      - admin/naik-kelas/: Alur kenaikan kelas tahun ajaran baru, promosi kelas otomatis/manual (PilihManualPanel.tsx), dan kelulusan.
+      - api/students/: Route handler API Next.js (route.ts, bulk/route.ts, [id]/route.ts) untuk pembuatan akun Auth Supabase siswa secara aman menggunakan service role.
+    - components/: Komponen UI dashboard admin (QuestionForm.tsx, modal import siswa/soal Excel, modal urutkan soal, chart analitik Recharts, dialog konfirmasi).
+    - lib/:
+      - supabaseClient.ts: Inisialisasi Supabase client publik (anon key) untuk query browser.
+      - supabaseAdmin.ts: Inisialisasi Supabase client admin (service role key) khusus di server/API routes.
+      - useAdminAuth.ts: Hook validasi sesi login dan verifikasi role admin.
+      - assessmentService.ts: Service komunikasi database untuk data layanan, asesmen, soal, riwayat kelas, dan tahun ajaran.
+      - assessmentAdminService.ts: Service manajemen builder asesmen, dimensi, dan relasi tingkat kelas (assessment_tingkat).
+      - adminKelasHelper.ts & kelasClientHelper.ts: Parser nama kelas, validasi data siswa, dan helper relasi tabel riwayat_kelas.
+      - scoring.ts: Implementasi logika kalkulasi skor asesmen yang identik dengan versi mobile.
+    - types/: Definisi tipe data antarmuka dan model domain admin (index.ts).
+- Alur utama:
+  - 1. Autentikasi dan Pembagian Hak Akses (RBAC):
+    - Pengguna login menggunakan email dan password melalui Supabase Auth.
+    - Sistem memeriksa kolom `role` pada tabel `profiles` (`admin` atau `siswa`).
+    - Akun `admin` diberikan akses penuh ke panel web `smartbk-admin` (dilindungi hook `useAdminAuth`) serta `AdminNavigator` di aplikasi mobile.
+    - Akun `siswa` diarahkan ke antarmuka mobile `smartbk-app` (`StudentTabNavigator`) dan dibatasi hanya dapat mengakses asesmen serta data milik sendiri via Row Level Security (RLS).
+  - 2. Alur Pengerjaan Asesmen oleh Siswa (smartbk-app):
+    - Siswa melihat daftar asesmen yang tersedia sesuai dengan tingkat kelas aktifnya (dicocokkan antara view `kelas_siswa_aktif.tingkat` dan tabel `assessment_tingkat`).
+    - Siswa memilih asesmen dan membaca instruksi pengerjaan pada `AssessmentIntro`.
+    - Siswa menjawab serangkaian soal pada `AssessmentTakingScreen` yang secara dinamis menyesuaikan antarmuka input berdasarkan tipe asesmen:
+      - Likert Scale: `study_plan`, `learning_style`, `stress_scale` (menggunakan opsi skala Likert).
+      - Pilihan Kasus/Dimensi: `disc` (memilih respons perilaku yang paling mewakili diri).
+      - Urutan Prioritas/Ranking: `rmib` (mengurutkan 9 bidang pekerjaan per kelompok minat).
+      - Survei/Formulir: `form` (jawaban teks bebas atau pilihan tanpa pembobotan nilai).
+    - Saat asesmen diselesaikan:
+      - Jawaban mentah disimpan ke tabel `student_answers`.
+      - Mesin penilaian di `src/utils/scoring.ts` menghitung skor akhir (per dimensi, gaya belajar dominan, tipe kepribadian DISC, ranking minat RMIB teratas, atau kategori tingkat stres).
+      - Ringkasan hasil disimpan ke tabel `assessment_results` yang ditautkan ke `riwayat_kelas_id` aktif siswa.
+      - Siswa dialihkan ke `ResultScreen` untuk meninjau visualisasi hasil, grafik, interpretasi, dan mengunduh laporan PDF melalui `reportService.ts`.
+  - 3. Alur Pengelolaan Asesmen dan Soal oleh Guru BK (smartbk-admin):
+    - Guru BK mengakses menu "Kelola Asesmen" untuk menambah/mengedit asesmen, menentukan kategori layanan (Layanan Dasar atau Perencanaan Individual), mengatur durasi, materi pengantar, serta menentukan sasaran tingkat kelas (X, XI, XII).
+    - Melalui fitur "Builder Asesmen" atau "Kelola Soal", Guru BK dapat menyusun butir pertanyaan, menentukan dimensi penilaian, atau mengimpor banyak butir soal sekaligus dari file spreadsheet Excel (mendukung format soal reguler, format khusus DISC, dan format RMIB).
+  - 4. Alur Manajemen Data Siswa dan Akademik (smartbk-admin):
+    - Guru BK dapat menambahkan data siswa baru secara satuan atau mengunggah data siswa secara massal menggunakan file Excel.
+    - API Route (`/api/students` atau `/api/students/bulk`) mengeksekusi `supabaseAdmin` untuk membuat user auth Supabase resmi, menyimpan entri di tabel `profiles`, mengisi data profil kependudukan di tabel `siswa`, serta menempatkan siswa pada rombel kelas aktif di tabel `riwayat_kelas`.
+    - Guru BK dapat meninjau riwayat asesmen komprehensif dari setiap siswa melalui halaman detail siswa.
+  - 5. Alur Kenaikan Kelas dan Kelulusan (smartbk-admin):
+    - Menjelang pergantian tahun ajaran baru, Guru BK membuka menu "Naik Kelas" untuk membuat dan mengaktifkan tahun ajaran baru.
+    - Sistem memetakan daftar siswa aktif (`roster`) dan memfasilitasi promosi kelas otomatis (misal: X RPL 1 -> XI RPL 1) maupun mutasi kelas secara manual (`PilihManualPanel.tsx`).
+    - Siswa tingkat akhir (kelas XII) diproses menjadi status "lulus", sementara siswa lainnya dibuatkan baris riwayat baru pada tabel `riwayat_kelas` untuk tahun ajaran aktif, sehingga hak akses asesmen siswa otomatis menyesuaikan tingkat kelas barunya di aplikasi mobile.
+
+# Aturan Komentar
+- Tulis komentar dalam Bahasa Indonesia
+- Jelaskan "kenapa", bukan hanya "apa"
+- Jangan ubah logika kode, hanya tambah atau perbaiki komentar
+- Fungsi/komponen penting diberi docblock (tujuan, parameter, return)
+
+# Pemeriksaan Kualitas Dokumentasi
+Sebelum selesai, periksa setiap komentar yang ditulis:
+- Akurat: sesuai dengan kode yang benar-benar dijalankan. Baca kodenya dulu, jangan menebak.
+- Relevan: jelaskan hal yang penting dan tidak jelas dari kode saja. Jangan mengulang yang sudah terlihat.
+- Spesifik: hindari pernyataan umum seperti "fungsi ini memproses data". Sebutkan data apa, diproses jadi apa.
+- Konsisten: gunakan istilah dan format yang sama di seluruh proyek.
+- Terpelihara: kalau mengubah perilaku kode, perbarui komentar yang terkait. Komentar usang harus diperbaiki atau dihapus.

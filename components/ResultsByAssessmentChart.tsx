@@ -17,6 +17,11 @@ interface Props {
 
 const COLORS = ["#0e6f4c", "#2563eb", "#dd7c05", "#7c3aed", "#dc2626", "#0891b2"];
 
+/**
+ * Membandingkan jumlah hasil yang terkumpul untuk tiap asesmen dalam grafik batang.
+ * @param data Pasangan judul asesmen dan jumlah hasil.
+ * @returns Grafik atau keterangan kosong saat belum ada hasil.
+ */
 export default function ResultsByAssessmentChart({ data }: Props) {
   if (data.length === 0) {
     return (

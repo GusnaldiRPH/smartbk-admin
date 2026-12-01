@@ -30,10 +30,12 @@ interface Props {
   onImported: () => void;
 }
 
+/** Menyamakan kapitalisasi header spreadsheet agar pencarian kolom tidak peka huruf besar-kecil. */
 function normalizeKey(key: string) {
   return key.trim().toLowerCase();
 }
 
+/** Mengambil nilai pertama yang terisi dari beberapa nama kolom yang didukung template. */
 function getCell(normalizedRow: Record<string, any>, ...aliases: string[]): string {
   for (const alias of aliases) {
     const v = normalizedRow[alias];
@@ -42,6 +44,11 @@ function getCell(normalizedRow: Record<string, any>, ...aliases: string[]): stri
   return "";
 }
 
+/**
+ * Mengimpor studi kasus DISC setelah memeriksa empat opsi dan kode dimensinya.
+ * @param props Asesmen, dimensi, soal yang sudah ada, dan callback modal.
+ * @returns Modal pemilihan file, pratinjau validasi, dan ringkasan hasil impor.
+ */
 export default function ImportDiscQuestionsModal({
   assessmentId,
   dimensions,
@@ -62,6 +69,7 @@ export default function ImportDiscQuestionsModal({
       ? Math.max(...existingQuestions.map((q) => q.question_order)) + 1
       : 1;
 
+  /** Menghasilkan workbook contoh yang memuat kolom opsi serta referensi dimensi asesmen. */
   const handleDownloadTemplate = () => {
     const wb = XLSX.utils.book_new();
 
@@ -91,6 +99,7 @@ export default function ImportDiscQuestionsModal({
     XLSX.writeFile(wb, "template-import-soal-disc.xlsx");
   };
 
+  /** Membaca spreadsheet dan menandai baris yang kehilangan soal, opsi, atau dimensi DISC. */
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -172,6 +181,7 @@ export default function ImportDiscQuestionsModal({
   const validRows = parsedRows.filter((r) => !r.error);
   const invalidRows = parsedRows.filter((r) => r.error);
 
+  /** Menyimpan setiap baris valid sebagai soal DISC dan mencatat hasil per baris. */
   const handleImport = async () => {
     if (validRows.length === 0) return;
     setSubmitting(true);
@@ -208,6 +218,7 @@ export default function ImportDiscQuestionsModal({
     setSubmitting(false);
   };
 
+  /** Mengosongkan hasil parsing dan input file agar pengguna dapat memilih spreadsheet lain. */
   const reset = () => {
     setParsedRows([]);
     setFileName("");

@@ -24,6 +24,11 @@ const NAV_ITEMS = [
   { href: "/admin/students", label: "Kelola Siswa", icon: Users },
 ];
 
+/**
+ * Membungkus halaman admin dengan navigasi dan perlindungan sesi admin.
+ * @param children Halaman admin yang sedang dirender.
+ * @returns Layout dashboard dengan sidebar desktop dan menu drawer mobile.
+ */
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { profile, loading, logout } = useAdminAuth();
   const pathname = usePathname();

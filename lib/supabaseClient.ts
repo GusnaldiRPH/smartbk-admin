@@ -10,4 +10,15 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+/**
+ * Client Supabase sisi browser yang menggunakan anon key (kunci publik).
+ *
+ * Berbeda dengan `supabaseAdmin` (service role key) yang bisa bypass RLS,
+ * client ini TIDAK bisa melewati Row Level Security — setiap query tunduk
+ * pada kebijakan RLS yang sudah dikonfigurasi di Supabase.
+ *
+ * Gunakan client ini di komponen React client-side ("use client") maupun
+ * di hook seperti `useAdminAuth`. Jangan pernah dipakai di API route yang
+ * membutuhkan hak akses penuh (gunakan `supabaseAdmin` di sana).
+ */
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);

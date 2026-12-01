@@ -44,10 +44,12 @@ const HEADER_ALIASES: Record<string, string[]> = {
   tanggal_lahir: ["tanggal lahir"],
 };
 
+/** Menormalkan header spreadsheet supaya alias kolom dapat dicocokkan tanpa beda kapitalisasi. */
 function normalizeKey(key: string) {
   return key.trim().toLowerCase();
 }
 
+/** Mengambil isi kolom dari header utama atau alias yang dikenali template impor. */
 function findField(row: Record<string, any>, field: keyof typeof HEADER_ALIASES): string {
   const aliases = HEADER_ALIASES[field];
   const normalizedRow: Record<string, any> = {};
@@ -62,11 +64,18 @@ function findField(row: Record<string, any>, field: keyof typeof HEADER_ALIASES)
   return "";
 }
 
+/** Menerima variasi penulisan jenis kelamin yang dipahami endpoint impor siswa. */
 function jkValid(v: string) {
   const s = v.toLowerCase();
   return ["l", "p", "laki-laki", "laki laki", "pria", "perempuan", "wanita"].includes(s);
 }
 
+/**
+ * Mengimpor beberapa siswa sekaligus setelah memvalidasi kolom wajib pada spreadsheet.
+ * @param onClose Menutup modal setelah pengguna selesai.
+ * @param onImported Memuat ulang daftar siswa jika server berhasil menambahkan data.
+ * @returns Modal unggah, pratinjau validasi, dan ringkasan hasil per siswa.
+ */
 export default function ImportStudentsModal({ onClose, onImported }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [parsedRows, setParsedRows] = useState<ParsedRow[]>([]);
@@ -75,6 +84,7 @@ export default function ImportStudentsModal({ onClose, onImported }: Props) {
   const [results, setResults] = useState<RowResult[] | null>(null);
   const [summaryError, setSummaryError] = useState<string | null>(null);
 
+  /** Mengunduh contoh file dengan nama kolom yang diterima endpoint impor massal. */
   const handleDownloadTemplate = () => {
     const ws = XLSX.utils.json_to_sheet([
       {
@@ -95,6 +105,7 @@ export default function ImportStudentsModal({ onClose, onImported }: Props) {
     XLSX.writeFile(wb, "template-import-siswa.xlsx");
   };
 
+  /** Membaca file lalu menandai tiap baris yang tidak memenuhi validasi data wajib siswa. */
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -156,6 +167,7 @@ export default function ImportStudentsModal({ onClose, onImported }: Props) {
   const validRows = parsedRows.filter((r) => !r.error);
   const invalidRows = parsedRows.filter((r) => r.error);
 
+  /** Mengirim seluruh baris valid ke endpoint batch dan menampilkan hasil tiap baris. */
   const handleImport = async () => {
     if (validRows.length === 0) return;
     setSubmitting(true);
@@ -190,6 +202,7 @@ export default function ImportStudentsModal({ onClose, onImported }: Props) {
     }
   };
 
+  /** Mengosongkan data file terpilih dan validasi agar proses impor dapat diulang. */
   const reset = () => {
     setParsedRows([]);
     setFileName("");

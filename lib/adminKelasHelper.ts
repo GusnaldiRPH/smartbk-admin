@@ -2,6 +2,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 const ROMAWI: Record<string, number> = { X: 10, XI: 11, XII: 12 };
 
+/** Memvalidasi format nama kelas dan mengurai tingkat, kode jurusan, serta rombelnya. */
 export function parseKelas(raw: string) {
   const m = raw.trim().toUpperCase().match(/^(XII|XI|X)\s+(\S+)\s+(\d+)$/);
   if (!m) return null;
@@ -13,6 +14,7 @@ export function parseKelas(raw: string) {
   };
 }
 
+/** Menyeragamkan variasi input jenis kelamin ke kode L/P yang disimpan di database. */
 export function normalizeJenisKelamin(v: string | undefined | null): "L" | "P" | null {
   const s = (v ?? "").trim().toLowerCase();
   if (["l", "laki-laki", "laki laki", "pria"].includes(s)) return "L";
@@ -20,6 +22,7 @@ export function normalizeJenisKelamin(v: string | undefined | null): "L" | "P" |
   return null;
 }
 
+/** Memvalidasi tanggal opsional dan mengubah format yang diterima menjadi YYYY-MM-DD. */
 export function normalizeTanggal(v: string | undefined | null): { ok: boolean; value: string | null } {
   const s = (v ?? "").trim();
   if (!s) return { ok: true, value: null };
@@ -36,10 +39,12 @@ export function normalizeTanggal(v: string | undefined | null): { ok: boolean; v
   if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {
     return { ok: false, value: null };
   }
+  /** Menambahkan nol di depan komponen tanggal agar hasil selalu mengikuti format ISO. */
   const pad = (n: number) => String(n).padStart(2, "0");
   return { ok: true, value: `${y}-${pad(m)}-${pad(d)}` };
 }
 
+/** Mengambil atau membuat baris kelas pada tahun ajaran aktif sesuai kode programnya. */
 async function ensureKelasId(k: { tingkat: number; kode: string; rombel: number; nama: string }) {
   const { data: ta, error: taError } = await supabaseAdmin
     .from("tahun_ajaran").select("id").eq("is_active", true).single();
@@ -73,7 +78,11 @@ async function ensureKelasId(k: { tingkat: number; kode: string; rombel: number;
   return created.id;
 }
 
-/** Menghubungkan akun siswa ke tabel `siswa` dan menempatkannya di kelas tahun ajaran aktif. */
+/**
+ * Menyimpan identitas siswa dan menghubungkan riwayatnya ke kelas aktif.
+ * @param params ID akun, data profil, dan teks kelas yang akan diurai.
+ * @returns Nama kelas baku setelah profil dan riwayat kelas tersimpan.
+ */
 export async function upsertSiswaDanKelas(params: {
   userId: string;
   nis: string;

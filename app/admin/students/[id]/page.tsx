@@ -25,6 +25,7 @@ const shimmer =
 
 // Font bawaan PDF cuma mendukung karakter Latin; ganti tanda baca "pintar"
 // (kutip lengkung, em dash, dst.) dan buang karakter yang tidak didukung.
+/** Menormalkan tanda baca ke karakter yang dapat dicetak font bawaan jsPDF. */
 const clean = (s: unknown) =>
   String(s ?? "")
     .replace(/[\u2018\u2019]/g, "'")
@@ -34,6 +35,7 @@ const clean = (s: unknown) =>
     .replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g, "");
 
 // Nama kolom jenis kelamin di database bisa beda-beda, jadi dicek beberapa kemungkinan.
+/** Menyeragamkan variasi nama kolom dan nilai gender untuk identitas di laporan PDF. */
 function genderText(student: any) {
   const raw = String(student.gender ?? student.jenis_kelamin ?? student.sex ?? "")
     .trim()
@@ -46,6 +48,7 @@ function genderText(student: any) {
 
 // Kolom "Hasil Dimensi": asesmen berbasis dimensi -> kategori hasilnya,
 // asesmen berbasis skor (mis. skala stres) -> kategori + skor.
+/** Menentukan teks ringkas hasil PDF sesuai model penilaian asesmen. */
 function hasilText(r: any) {
   const type = r.assessments?.assessment_type ?? "";
   const isDimensionBased =
@@ -56,8 +59,16 @@ function hasilText(r: any) {
     : r.category ?? "-";
 }
 
+/** Menghapus karakter yang tidak diizinkan pada nama file hasil ekspor. */
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|]/g, "").trim();
 
+/**
+ * Membuat laporan PDF profil siswa dan hasil asesmennya.
+ * @param student Data profil dan identitas siswa.
+ * @param rows Hasil asesmen yang akan dimasukkan ke tabel laporan.
+ * @param fileName Nama file unduhan.
+ * @returns Promise yang selesai setelah file PDF disimpan oleh browser.
+ */
 async function exportToPdf(student: any, rows: any[], fileName: string) {
   // di-import saat dibutuhkan saja, supaya aman dari masalah SSR Next.js
   const { jsPDF } = await import("jspdf");
@@ -145,6 +156,7 @@ async function exportToPdf(student: any, rows: any[], fileName: string) {
 
 /* ---------- Halaman ---------- */
 
+/** Menampilkan profil, rincian hasil asesmen, dan opsi ekspor PDF untuk seorang siswa. */
 export default function StudentDetailPage({ params }: { params: { id: string } }) {
   const [student, setStudent] = useState<any | null>(null);
   const [results, setResults] = useState<any[]>([]);
@@ -178,6 +190,7 @@ export default function StudentDetailPage({ params }: { params: { id: string } }
     );
   }
 
+  /** Mengelola status tombol dan pesan error untuk semua jenis ekspor PDF. */
   const runExport = async (key: string, rows: any[], fileName: string) => {
     setExporting(key);
     try {
@@ -189,9 +202,11 @@ export default function StudentDetailPage({ params }: { params: { id: string } }
     }
   };
 
+  /** Membuat satu laporan PDF yang memuat seluruh hasil asesmen siswa. */
   const handleExportAll = () =>
     runExport("all", results, safeName(`Hasil Asesmen - ${student.full_name}`) + ".pdf");
 
+  /** Membuat laporan PDF khusus untuk satu hasil asesmen yang dipilih. */
   const handleExportOne = (r: any) =>
     runExport(
       r.id,
