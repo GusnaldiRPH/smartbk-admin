@@ -6,9 +6,13 @@ import "./globals.css";
 // untuk antarmuka dashboard; semua varian weight dimuat agar konsisten di seluruh halaman.
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
 
-export const metadata: Metadata = {
+export const metadata = {
   title: "SmartBK Admin",
-  description: "Panel admin Guru BK — kelola soal, siswa, dan hasil asesmen.",
+  icons: {
+    icon: "/logo.png",
+    shortcut: "/logo.png",
+    apple: "/logo.png",
+  },
 };
 
 /**
