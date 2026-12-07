@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
-  GraduationCap,
   LayoutDashboard,
   ListChecks,
   Users,
@@ -15,6 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { useAdminAuth } from "@/lib/useAdminAuth";
+
+const LOGO_SRC = "/logo.png"; // ganti sesuai nama file di folder public
 
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -44,8 +46,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <div className="min-h-screen flex items-center justify-center bg-surface">
         <div className="relative w-14 h-14 flex items-center justify-center">
           <span className="absolute inset-0 rounded-2xl bg-primary-500/30 animate-ring" />
-          <div className="relative w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-800 flex items-center justify-center shadow-lg shadow-primary-700/30 animate-bob">
-            <GraduationCap color="#fff" size={26} />
+          <div className="relative w-14 h-14 rounded-2xl bg-white flex items-center justify-center shadow-lg shadow-primary-700/30 animate-bob p-2">
+            <Image
+              src={LOGO_SRC}
+              alt="SmartBK"
+              width={40}
+              height={40}
+              priority
+              className="w-full h-full object-contain"
+            />
           </div>
         </div>
       </div>
@@ -78,8 +87,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         <div className="relative flex items-center justify-between px-5 py-5">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center shadow-lg shadow-black/20 ring-1 ring-white/20">
-              <GraduationCap color="#fff" size={19} />
+            <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-lg shadow-black/20 ring-1 ring-white/20 p-1.5">
+              <Image
+                src={LOGO_SRC}
+                alt="SmartBK"
+                width={32}
+                height={32}
+                className="w-full h-full object-contain"
+              />
             </div>
             <div className="leading-tight">
               <span className="font-extrabold text-white text-lg tracking-tight block">SmartBK</span>
@@ -162,7 +177,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           >
             <Menu size={19} />
           </button>
-          <span className="font-extrabold text-ink">SmartBK</span>
+          <span className="flex items-center gap-2 font-extrabold text-ink">
+            <Image src={LOGO_SRC} alt="" width={24} height={24} className="object-contain" />
+            SmartBK
+          </span>
         </div>
 
         {/* hiasan gradient di atas konten */}
