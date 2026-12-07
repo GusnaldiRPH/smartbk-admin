@@ -9,9 +9,9 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "
 export const metadata = {
   title: "SmartBK Admin",
   icons: {
-    icon: "/logo.png",
-    shortcut: "/logo.png",
-    apple: "/logo.png",
+    icon: "/second-logo.png",
+    shortcut: "/second-logo.png",
+    apple: "/second-logo.png",
   },
 };
 
