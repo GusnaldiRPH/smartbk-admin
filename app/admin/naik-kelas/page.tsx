@@ -19,6 +19,7 @@ import {
 import { parseKelas, ensureKelasId } from "@/lib/kelasClientHelper";
 import { PageHeader, controlCls } from "@/components/ui";
 import PilihManualPanel, { type HasilManual } from "./PilihManualPanel";
+import { useStaff } from "@/lib/StaffContext";
 
 type BarisSiap = {
   roster: RosterItem;
@@ -197,6 +198,7 @@ export default function NaikKelasPage() {
     { n: errorRows.length, label: "baris bermasalah", icon: AlertTriangle, cls: "bg-red-50 text-red-700", show: errorRows.length > 0 },
     { n: belumDitempatkan.length, label: "belum ditempatkan", icon: Clock, cls: "bg-amber-50 text-amber-800", show: belumDitempatkan.length > 0 },
   ].filter((t) => t.show);
+  const { isSuperAdmin } = useStaff();
 
   return (
     <div className="p-4 sm:p-8 max-w-3xl">
@@ -227,22 +229,28 @@ export default function NaikKelasPage() {
             </button>
           ))}
         </div>
-        <div className="flex gap-2">
-          <input
-            value={namaTahunBaru}
-            onChange={(e) => setNamaTahunBaru(e.target.value)}
-            placeholder="Tahun ajaran baru, contoh: 2027/2028"
-            className={`${controlCls} flex-1 bg-surface`}
-          />
-          <button
-            onClick={handleBuatTahun}
-            disabled={membuatTahun || !namaTahunBaru.trim()}
-            className="flex items-center gap-2 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 text-white text-sm font-semibold px-5 py-2.5 rounded-xl"
-          >
-            {membuatTahun && <Loader2 className="animate-spin" size={14} />}
-            Buat
-          </button>
-        </div>
+        {isSuperAdmin ? (
+          <div className="flex gap-2">
+            <input
+              value={namaTahunBaru}
+              onChange={(e) => setNamaTahunBaru(e.target.value)}
+              placeholder="Tahun ajaran baru, contoh: 2027/2028"
+              className="flex-1 bg-surface border border-primary-100 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-primary-700"
+            />
+            <button
+              onClick={handleBuatTahun}
+              disabled={membuatTahun || !namaTahunBaru.trim()}
+              className="flex items-center gap-2 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2.5 rounded-xl"
+            >
+              {membuatTahun && <Loader2 className="animate-spin" size={14} />}
+              Buat
+            </button>
+          </div>
+        ) : (
+          tahunList.filter((t) => !t.is_active).length === 0 && (
+            <p className="text-xs text-muted">Belum ada tahun ajaran tujuan. Minta Super Admin membuatnya dulu.</p>
+          )
+        )}
       </StepCard>
 
       {tahunTarget && (
@@ -357,14 +365,18 @@ export default function NaikKelasPage() {
                     <CheckCircle2 size={17} />
                     Data sudah dipindahkan ke {tahunTarget.nama}.
                   </div>
-                  <button
-                    onClick={handleAktifkan}
-                    disabled={mengaktifkan}
-                    className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:brightness-105 disabled:opacity-50 text-white font-semibold text-sm rounded-xl py-3 shadow-lg shadow-amber-600/25 transition-all hover:-translate-y-0.5"
-                  >
-                    {mengaktifkan && <Loader2 className="animate-spin" size={16} />}
-                    Aktifkan Tahun Ajaran {tahunTarget.nama}
-                  </button>
+                  {isSuperAdmin ? (
+                    <button
+                      onClick={handleAktifkan}
+                      disabled={mengaktifkan}
+                      className="w-full flex items-center justify-center gap-2 bg-yellow-600 hover:bg-yellow-700 disabled:opacity-50 text-white font-semibold text-sm rounded-xl py-3"
+                    >
+                      {mengaktifkan && <Loader2 className="animate-spin" size={16} />}
+                      Aktifkan Tahun Ajaran {tahunTarget.nama}
+                    </button>
+                  ) : (
+                    <p className="text-xs text-muted">Minta Super Admin mengaktifkan tahun ajaran ini setelah semua guru selesai.</p>
+                  )}
                 </div>
               )}
             </StepCard>

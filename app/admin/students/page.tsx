@@ -24,14 +24,20 @@ import {
   TableSkeleton,
   controlCls,
 } from "@/components/ui";
+import { useStaff } from "@/lib/StaffContext";
 
 type SortKey = "name" | "class" | "nis" | "email";
 type SortDir = "asc" | "desc";
 
 const PAGE_SIZE = 10;
 
-/** Menampilkan daftar siswa yang dapat dicari, difilter, diurutkan, ditambah, dan dihapus. */
+/**
+ * Menampilkan daftar siswa yang dapat dicari, difilter, dan diurutkan.
+ * Super Admin juga bisa menambah, import, naik kelas, dan menghapus siswa.
+ * Guru BK hanya melihat siswa yang boleh diaksesnya (dibatasi RLS di database).
+ */
 export default function ManageStudentsPage() {
+  const { isSuperAdmin } = useStaff();
   const [students, setStudents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -62,6 +68,7 @@ export default function ManageStudentsPage() {
 
   /** Membuka dialog konfirmasi untuk siswa terpilih dan membersihkan pesan error sebelumnya. */
   const askDelete = (student: any) => {
+    if (!isSuperAdmin) return;
     setDeleteError(null);
     setToDelete(student);
   };
@@ -75,7 +82,7 @@ export default function ManageStudentsPage() {
 
   /** Memanggil API penghapusan akun siswa dan memperbarui tabel setelah berhasil. */
   const confirmDelete = async () => {
-    if (!toDelete) return;
+    if (!toDelete || !isSuperAdmin) return;
     setDeleting(true);
     setDeleteError(null);
     try {
@@ -153,32 +160,36 @@ export default function ManageStudentsPage() {
         subtitle={
           loading
             ? "Memuat data siswa..."
-            : `${students.length} siswa terdaftar • lihat data dan riwayat hasil asesmennya`
+            : isSuperAdmin
+              ? `${students.length} siswa terdaftar • lihat data dan riwayat hasil asesmennya`
+              : `${students.length} siswa yang kamu pegang • lihat data dan riwayat hasil asesmennya`
         }
         actions={
-          <>
-            <Link
-              href="/admin/naik-kelas"
-              className="flex items-center gap-2 bg-white border border-primary-100 hover:bg-surface text-ink text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors"
-            >
-              <ArrowUpCircle size={16} />
-              Naik Kelas
-            </Link>
-            <button
-              onClick={() => setShowImportModal(true)}
-              className="flex items-center gap-2 bg-white border border-primary-100 hover:bg-surface text-ink text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors"
-            >
-              <Upload size={16} />
-              Import dari Excel
-            </button>
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 bg-primary-700 hover:bg-primary-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors"
-            >
-              <Plus size={16} />
-              Tambah Siswa
-            </button>
-          </>
+          isSuperAdmin ? (
+            <>
+              <Link
+                href="/admin/naik-kelas"
+                className="flex items-center gap-2 bg-white border border-primary-100 hover:bg-surface text-ink text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors"
+              >
+                <ArrowUpCircle size={16} />
+                Naik Kelas
+              </Link>
+              <button
+                onClick={() => setShowImportModal(true)}
+                className="flex items-center gap-2 bg-white border border-primary-100 hover:bg-surface text-ink text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors"
+              >
+                <Upload size={16} />
+                Import dari Excel
+              </button>
+              <button
+                onClick={() => setShowAddModal(true)}
+                className="flex items-center gap-2 bg-primary-700 hover:bg-primary-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors"
+              >
+                <Plus size={16} />
+                Tambah Siswa
+              </button>
+            </>
+          ) : undefined
         }
       />
 
@@ -222,7 +233,9 @@ export default function ManageStudentsPage() {
             icon={Users}
             text={
               students.length === 0
-                ? 'Belum ada siswa. Klik "Tambah Siswa" untuk menambahkan.'
+                ? isSuperAdmin
+                  ? 'Belum ada siswa. Klik "Tambah Siswa" untuk menambahkan.'
+                  : "Belum ada siswa yang bisa kamu lihat. Hubungi Super Admin untuk mengatur angkatan atau kelasmu."
                 : "Tidak ada siswa ditemukan."
             }
           />
@@ -280,14 +293,16 @@ export default function ManageStudentsPage() {
                               className="text-primary-700 transition-transform group-hover:translate-x-0.5"
                             />
                           </Link>
-                          <button
-                            onClick={() => askDelete(s)}
-                            className="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 flex items-center justify-center transition-colors"
-                            title="Hapus siswa"
-                            aria-label={`Hapus ${s.full_name}`}
-                          >
-                            <Trash2 size={14} color="#dc2626" />
-                          </button>
+                          {isSuperAdmin && (
+                            <button
+                              onClick={() => askDelete(s)}
+                              className="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 flex items-center justify-center transition-colors"
+                              title="Hapus siswa"
+                              aria-label={`Hapus ${s.full_name}`}
+                            >
+                              <Trash2 size={14} color="#dc2626" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -308,35 +323,37 @@ export default function ManageStudentsPage() {
         )}
       </div>
 
-      {showAddModal && (
+      {isSuperAdmin && showAddModal && (
         <AddStudentModal onClose={() => setShowAddModal(false)} onCreated={loadStudents} />
       )}
 
-      {showImportModal && (
+      {isSuperAdmin && showImportModal && (
         <ImportStudentsModal onClose={() => setShowImportModal(false)} onImported={loadStudents} />
       )}
 
-      <ConfirmDialog
-        open={!!toDelete}
-        title="Hapus siswa ini?"
-        subject={toDelete?.full_name}
-        meta={
-          toDelete
-            ? [toDelete.class_name, toDelete.nis ? `NIS ${toDelete.nis}` : null].filter(Boolean).join(" • ")
-            : undefined
-        }
-        description={
-          <>
-            Akun login dan <b className="text-ink">seluruh datanya</b> akan dihapus permanen dan tidak bisa
-            dikembalikan.
-          </>
-        }
-        confirmLabel="Ya, Hapus"
-        loading={deleting}
-        error={deleteError}
-        onConfirm={confirmDelete}
-        onCancel={closeDelete}
-      />
+      {isSuperAdmin && (
+        <ConfirmDialog
+          open={!!toDelete}
+          title="Hapus siswa ini?"
+          subject={toDelete?.full_name}
+          meta={
+            toDelete
+              ? [toDelete.class_name, toDelete.nis ? `NIS ${toDelete.nis}` : null].filter(Boolean).join(" • ")
+              : undefined
+          }
+          description={
+            <>
+              Akun login dan <b className="text-ink">seluruh datanya</b> akan dihapus permanen dan tidak bisa
+              dikembalikan.
+            </>
+          }
+          confirmLabel="Ya, Hapus"
+          loading={deleting}
+          error={deleteError}
+          onConfirm={confirmDelete}
+          onCancel={closeDelete}
+        />
+      )}
     </div>
   );
 }

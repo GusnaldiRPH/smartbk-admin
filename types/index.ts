@@ -8,7 +8,7 @@
  */
 
 /** Peran pengguna; menentukan akses di RLS dan navigasi aplikasi. */
-export type UserRole = "admin" | "siswa";
+export type UserRole = "admin" | "guru_bk" | "siswa";
 
 /** Profil pengguna dari tabel `profiles`; id == auth.uid. */
 export interface Profile {

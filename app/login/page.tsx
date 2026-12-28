@@ -27,7 +27,10 @@ const CHIPS = [
   { icon: BarChart3, label: "Skala Stres" },
 ];
 
-/** Menampilkan form masuk admin dan memvalidasi peran sebelum membuka dashboard. */
+// Peran yang boleh membuka panel: "admin" = Super Admin, "guru_bk" = Guru BK per angkatan/kelas
+const ALLOWED_ROLES = ["admin", "guru_bk"];
+
+/** Menampilkan form masuk panel dan memvalidasi peran sebelum membuka dashboard. */
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -36,7 +39,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /** Mengautentikasi kredensial lalu menolak akun yang profilnya bukan admin. */
+  /** Mengautentikasi kredensial lalu menolak akun yang perannya bukan Super Admin atau Guru BK. */
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -59,8 +62,8 @@ export default function LoginPage() {
       .eq("id", authData.user.id)
       .single();
 
-    if (profileError || profile?.role !== "admin") {
-      setError("Akun ini bukan akun admin (Guru BK).");
+    if (profileError || !profile || !ALLOWED_ROLES.includes(profile.role)) {
+      setError("Akun ini tidak punya akses ke panel Guru BK.");
       await supabase.auth.signOut();
       setLoading(false);
       return;

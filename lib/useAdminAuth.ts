@@ -5,20 +5,21 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { Profile } from "@/types";
 
+export type StaffRole = "admin" | "guru_bk";
+export type StaffProfile = Omit<Profile, "role"> & { role: StaffRole };
+
 /**
- * Cek sesi login Supabase, pastikan role-nya "admin" (dari tabel profiles),
- * dan redirect ke /login kalau belum login / bukan admin.
- * Dipakai di app/admin/layout.tsx supaya semua halaman /admin/* otomatis terlindungi.
+ * Cek sesi login, pastikan role-nya "admin" (Super Admin) atau "guru_bk".
+ * Redirect ke /login kalau belum login atau bukan staf.
  */
 export function useAdminAuth() {
   const router = useRouter();
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profile, setProfile] = useState<StaffProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
 
-    /** Memeriksa sesi dan role admin sebelum mengizinkan layout menampilkan halaman terlindungi. */
     const check = async () => {
       const { data: sessionData } = await supabase.auth.getSession();
       const user = sessionData.session?.user;
@@ -39,13 +40,13 @@ export function useAdminAuth() {
 
       if (!isMounted) return;
 
-      if (error || !profileData || profileData.role !== "admin") {
+      if (error || !profileData || !["admin", "guru_bk"].includes(profileData.role)) {
         setLoading(false);
         router.replace("/login");
         return;
       }
 
-      setProfile(profileData as Profile);
+      setProfile(profileData as StaffProfile);
       setLoading(false);
     };
 
@@ -64,11 +65,10 @@ export function useAdminAuth() {
     };
   }, [router]);
 
-  /** Mengakhiri sesi Supabase dan mengarahkan kembali ke form login. */
   const logout = async () => {
     await supabase.auth.signOut();
     router.replace("/login");
   };
 
-  return { profile, loading, logout };
+  return { profile, loading, logout, isSuperAdmin: profile?.role === "admin" };
 }
