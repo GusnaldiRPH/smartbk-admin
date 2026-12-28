@@ -20,6 +20,23 @@ async function authHeader() {
   return { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` };
 }
 
+/** Mengambil angkatan dan status semua siswa. Supabase membatasi 1000 baris per permintaan, jadi diambil bertahap. */
+async function fetchAllSiswaAngkatan() {
+  const size = 1000;
+  const rows: { angkatan: number | null; status: string }[] = [];
+  for (let from = 0; ; from += size) {
+    const { data, error } = await supabase
+      .from("siswa")
+      .select("angkatan, status")
+      .order("id")
+      .range(from, from + size - 1);
+    if (error || !data) break;
+    rows.push(...data);
+    if (data.length < size) break;
+  }
+  return rows;
+}
+
 export default function KelolaGuruPage() {
   const [loading, setLoading] = useState(true);
   const [gurus, setGurus] = useState<Guru[]>([]);
@@ -42,14 +59,14 @@ export default function KelolaGuruPage() {
         .eq("tahun_ajaran.is_active", true)
         .order("tingkat")
         .order("nama"),
-      supabase.from("siswa").select("angkatan, status"),
+      fetchAllSiswaAngkatan(),
     ]);
     setGurus((g.data ?? []) as Guru[]);
     setAkses((a.data ?? []) as unknown as Akses[]);
     setKelasAktif((k.data ?? []) as unknown as KelasAktif[]);
 
     const m = new Map<number, number>();
-    (s.data ?? []).forEach((r: { angkatan: number | null; status: string }) => {
+    s.forEach((r) => {
       if (r.angkatan == null) return;
       m.set(r.angkatan, (m.get(r.angkatan) ?? 0) + (r.status === "aktif" ? 1 : 0));
     });
