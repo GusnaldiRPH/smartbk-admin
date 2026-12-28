@@ -68,14 +68,15 @@ export async function deleteAssessment(id: string) {
 
 /** Semua soal, join sampai assessments -> services untuk badge/filter di tabel admin. */
 export async function fetchAllQuestions(assessmentId?: string): Promise<Question[]> {
-  let query = supabase
-    .from("questions")
-    .select("*, assessments(id, service_id, title, assessment_type, services(title, category))")
-    .order("question_order");
-  if (assessmentId) query = query.eq("assessment_id", assessmentId);
-  const { data, error } = await query;
-  if (error) throw error;
-  return data as Question[];
+  return fetchAllRows<Question>(() => {
+    let query = supabase
+      .from("questions")
+      .select("*, assessments(id, service_id, title, assessment_type, services(title, category))")
+      .order("question_order")
+      .order("id");
+    if (assessmentId) query = query.eq("assessment_id", assessmentId);
+    return query;
+  });
 }
 
 /** Mengambil satu butir soal berdasarkan ID untuk mengisi form edit. */
@@ -169,7 +170,6 @@ async function fetchAllRows<T>(
   return all;
 }
 
-/** Semua siswa (role = "siswa"), dengan kelas dari riwayat_kelas (bukan dari profiles.class_name yang bisa basi). */
 /** Menggabungkan profil, NIS, dan kelas aktif agar daftar admin tidak bergantung pada cache kelas lama. */
 export async function fetchAllStudents() {
   const profiles = await fetchAllRows<{
@@ -235,14 +235,15 @@ export async function fetchResultsForStudent(studentId: string) {
  * "Hasil Asesmen". Bisa difilter per asesmen lewat parameter opsional.
  */
 export async function fetchAllResults(assessmentId?: string) {
-  let query = supabase
-    .from("assessment_results")
-    .select("*, profiles(full_name, class_name), assessments(id, title, assessment_type)")
-    .order("created_at", { ascending: false });
-  if (assessmentId) query = query.eq("assessment_id", assessmentId);
-  const { data, error } = await query;
-  if (error) throw error;
-  return data;
+  return fetchAllRows<any>(() => {
+    let query = supabase
+      .from("assessment_results")
+      .select("*, profiles(full_name, class_name), assessments(id, title, assessment_type)")
+      .order("created_at", { ascending: false })
+      .order("id");
+    if (assessmentId) query = query.eq("assessment_id", assessmentId);
+    return query;
+  });
 }
 
 // ---------------------------------------------------------------------
@@ -286,13 +287,15 @@ export async function fetchRecentResults(limit = 8) {
  * dipakai bar chart "Aktivitas Asesmen" di dashboard.
  */
 export async function fetchResultCountsByAssessment() {
-  const { data, error } = await supabase
-    .from("assessment_results")
-    .select("assessment_id, assessments(title)");
-  if (error) throw error;
+  const data = await fetchAllRows<any>(() =>
+    supabase
+      .from("assessment_results")
+      .select("id, assessment_id, assessments(title)")
+      .order("id")
+  );
 
   const counts = new Map<string, { title: string; count: number }>();
-  (data as any[]).forEach((r) => {
+  data.forEach((r) => {
     const key = r.assessment_id as string;
     const title = r.assessments?.title ?? "Lainnya";
     if (!counts.has(key)) counts.set(key, { title, count: 0 });
