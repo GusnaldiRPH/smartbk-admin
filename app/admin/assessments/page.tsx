@@ -1,26 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  Check,
   ClipboardList,
-  Clock,
   FileText,
   Loader2,
   Pencil,
   Plus,
+  Search,
   Trash2,
   X,
 } from "lucide-react";
 import {
   TINGKAT_LIST,
+  countHasilAsesmen,
   deleteAssessment,
   fetchAssessmentsWithTingkat,
   fetchServiceOptions,
+  fetchSoalCounts,
   saveAssessment,
   setAssessmentActive,
+  setAssessmentTingkat,
   type AssessmentAdmin,
   type ServiceOption,
 } from "@/lib/assessmentAdminService";
@@ -31,6 +35,7 @@ import {
   updateDimension,
 } from "@/lib/assessmentService";
 import { EmptyState, PageHeader, controlCls, labelCls } from "@/components/ui";
+import { useStaff } from "@/lib/StaffContext";
 
 // Nilai yang tersimpan di database (key) TIDAK diubah, karena aplikasi memakainya
 // untuk menghitung hasil. Yang berubah hanya label dan keterangannya untuk guru.
@@ -543,23 +548,35 @@ function AssessmentModal({
 /* ---------- Modal konfirmasi hapus ---------- */
 
 /**
- * Meminta konfirmasi sebelum menghapus asesmen beserta data turunannya.
+ * Meminta konfirmasi sebelum menghapus asesmen, dengan menyebut data yang ikut terhapus.
  * @param item Asesmen yang akan dihapus.
+ * @param soal Jumlah soal asesmen ini.
+ * @param isSuperAdmin Guru BK hanya melihat hasil kelasnya, jadi angka hasil dijelaskan berbeda.
  * @param onClose Menutup dialog tanpa menghapus.
  * @param onDeleted Memuat ulang daftar setelah penghapusan berhasil.
- * @returns Dialog konfirmasi dan status proses penghapusan.
  */
 function DeleteModal({
   item,
+  soal,
+  isSuperAdmin,
   onClose,
   onDeleted,
 }: {
   item: AssessmentAdmin;
+  soal: number;
+  isSuperAdmin: boolean;
   onClose: () => void;
   onDeleted: () => void;
 }) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasil, setHasil] = useState<number | null>(null);
+
+  useEffect(() => {
+    countHasilAsesmen(item.id)
+      .then(setHasil)
+      .catch(() => setHasil(null));
+  }, [item.id]);
 
   /** Menghapus asesmen dan melaporkan kegagalan di dialog agar dapat ditindaklanjuti. */
   const handleDelete = async () => {
@@ -576,17 +593,25 @@ function DeleteModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
       <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl animate-popIn">
         <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center mb-4">
           <AlertTriangle size={22} className="text-red-600" />
         </div>
         <h2 className="text-lg font-extrabold text-ink tracking-tight">Hapus asesmen ini?</h2>
         <p className="text-sm text-ink font-semibold mt-1">{item.title}</p>
-        <p className="text-sm text-muted mt-2 leading-relaxed">
-          Semua soal dan <b className="text-ink">seluruh hasil serta jawaban siswa</b> untuk asesmen ini ikut
-          terhapus permanen dan tidak bisa dikembalikan. Kalau hanya ingin menyembunyikannya dari siswa, cukup
-          matikan tombol Aktif.
+        <p className="text-sm text-muted mt-3">Ikut terhapus permanen dan tidak bisa dikembalikan:</p>
+        <ul className="text-sm text-ink mt-2 flex flex-col gap-1 list-disc pl-5">
+          <li>
+            <b>{soal}</b> soal
+          </li>
+          <li>
+            <b>{hasil === null ? "…" : hasil}</b> hasil dan jawaban siswa
+            {!isSuperAdmin && " yang terlihat olehmu, ditambah hasil dari kelas lain yang tidak terlihat"}
+          </li>
+        </ul>
+        <p className="text-sm text-muted mt-3 leading-relaxed">
+          Kalau hanya ingin menyembunyikannya dari siswa, cukup matikan tombol Tayang.
         </p>
 
         {error && (
@@ -619,24 +644,49 @@ function DeleteModal({
 
 /* ---------- Halaman ---------- */
 
-/** Menyediakan daftar asesmen, status aktif, dan alur tambah/edit/hapus untuk admin. */
+const GRID = "grid grid-cols-[minmax(0,1fr)_56px_72px_72px_72px_88px] items-center gap-2";
+const TANPA_LAYANAN = "Tanpa layanan";
+
+/** Peringatan kecil berwarna kuning di bawah judul asesmen. */
+function Warn({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1 text-amber-700 font-semibold">
+      <AlertTriangle size={11} />
+      {children}
+    </span>
+  );
+}
+
+/** Matriks penugasan: baris = asesmen, kolom = tingkat kelas dan status tayang. */
 export default function ManageAssessmentsPage() {
+  const { isSuperAdmin } = useStaff();
   const [items, setItems] = useState<AssessmentAdmin[]>([]);
   const [services, setServices] = useState<ServiceOption[]>([]);
+  const [soal, setSoal] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [modal, setModal] = useState<"new" | AssessmentAdmin | null>(null);
   const [toDelete, setToDelete] = useState<AssessmentAdmin | null>(null);
-  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [busy, setBusy] = useState<Set<string>>(new Set());
+  const [query, setQuery] = useState("");
+  const [bidang, setBidang] = useState("semua");
+  const [toast, setToast] = useState<{ msg: string; error: boolean } | null>(null);
 
-  /** Memuat asesmen dan layanan bersamaan agar form modal siap saat dibuka. */
+  const showToast = (msg: string, error = false) => {
+    setToast({ msg, error });
+    setTimeout(() => setToast(null), 2500);
+  };
+
+  /** Memuat asesmen, layanan, dan jumlah soal sekaligus. */
   const load = () => {
     setLoading(true);
     setLoadError(null);
-    Promise.all([fetchAssessmentsWithTingkat(), fetchServiceOptions()])
-      .then(([a, s]) => {
+    Promise.all([fetchAssessmentsWithTingkat(), fetchServiceOptions(), fetchSoalCounts()])
+      .then(([a, s, c]) => {
         setItems(a);
         setServices(s);
+        setSoal(c);
       })
       .catch((e: any) => setLoadError(e?.message ?? "Gagal memuat asesmen."))
       .finally(() => setLoading(false));
@@ -646,32 +696,98 @@ export default function ManageAssessmentsPage() {
     load();
   }, []);
 
-  /** Mencari nama layanan untuk ditampilkan pada kartu asesmen. */
-  const serviceName = (id: string | null) => services.find((s) => s.id === id)?.title;
+  const serviceName = (id: string | null) => services.find((s) => s.id === id)?.title ?? TANPA_LAYANAN;
+  const soalOf = (id: string) => soal[id] ?? 0;
 
-  /** Mengubah status aktif secara optimistis dan mengembalikan state jika database gagal. */
+  const setBusyKey = (key: string, on: boolean) =>
+    setBusy((prev) => {
+      const n = new Set(prev);
+      on ? n.add(key) : n.delete(key);
+      return n;
+    });
+
+  /** Menyalakan atau mematikan satu tingkat kelas. Tampilan langsung berubah, dikembalikan jika database gagal. */
+  const handleTingkat = async (a: AssessmentAdmin, t: number) => {
+    const key = `${a.id}:${t}`;
+    if (busy.has(key)) return;
+    const on = !a.tingkat.includes(t);
+    const apply = (v: boolean) =>
+      setItems((prev) =>
+        prev.map((x) =>
+          x.id === a.id
+            ? {
+                ...x,
+                tingkat: (v ? [...x.tingkat.filter((y) => y !== t), t] : x.tingkat.filter((y) => y !== t)).sort(
+                  (p, q) => p - q
+                ),
+              }
+            : x
+        )
+      );
+    setBusyKey(key, true);
+    apply(on);
+    try {
+      await setAssessmentTingkat(a.id, t, on);
+    } catch (e: any) {
+      apply(!on);
+      showToast(e?.message ?? "Gagal mengubah tingkat kelas.", true);
+    } finally {
+      setBusyKey(key, false);
+    }
+  };
+
+  /** Menayangkan atau menarik asesmen. Asesmen tanpa soal tidak boleh ditayangkan. */
   const handleToggle = async (a: AssessmentAdmin, value: boolean) => {
-    setTogglingId(a.id);
-    setItems((prev) => prev.map((x) => (x.id === a.id ? { ...x, is_active: value } : x))); // optimistis
+    if (value && soalOf(a.id) === 0) return showToast("Tambahkan soal dulu sebelum ditayangkan.", true);
+    const key = `${a.id}:aktif`;
+    setBusyKey(key, true);
+    setItems((prev) => prev.map((x) => (x.id === a.id ? { ...x, is_active: value } : x)));
     try {
       await setAssessmentActive(a.id, value);
     } catch (e: any) {
       setItems((prev) => prev.map((x) => (x.id === a.id ? { ...x, is_active: !value } : x)));
-      alert(e?.message ?? "Gagal mengubah status asesmen.");
+      showToast(e?.message ?? "Gagal mengubah status asesmen.", true);
     } finally {
-      setTogglingId(null);
+      setBusyKey(key, false);
     }
   };
 
+  /** Daftar bidang (layanan) yang ada, untuk chip filter. */
+  const bidangList = useMemo(() => {
+    const names = new Set(items.map((a) => serviceName(a.service_id)));
+    const urut = services.map((s) => s.title).filter((n) => names.has(n));
+    if (names.has(TANPA_LAYANAN)) urut.push(TANPA_LAYANAN);
+    return urut;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, services]);
+
+  /** Asesmen yang lolos pencarian dan filter, dikelompokkan per bidang. */
+  const groups = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const map = new Map<string, AssessmentAdmin[]>();
+    for (const a of items) {
+      const nama = serviceName(a.service_id);
+      if (bidang !== "semua" && nama !== bidang) continue;
+      if (q && !a.title.toLowerCase().includes(q)) continue;
+      map.set(nama, [...(map.get(nama) ?? []), a]);
+    }
+    return bidangList.filter((n) => map.has(n)).map((n) => ({ nama: n, list: map.get(n)! }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, query, bidang, bidangList]);
+
+  const selected = items.find((a) => a.id === selectedId) ?? null;
+  const tayang = items.filter((a) => a.is_active).length;
+  const perhatian = items.filter((a) => soalOf(a.id) === 0 || a.tingkat.length === 0).length;
+
   return (
-    <div className="p-4 sm:p-8 max-w-5xl">
+    <div className="p-4 sm:p-8 max-w-6xl">
       <PageHeader
         icon={ClipboardList}
         title="Kelola Asesmen"
         subtitle={
           loading
             ? "Memuat asesmen..."
-            : `${items.length} asesmen • atur tingkat kelas, materi, dan tata cara pengisian`
+            : `${items.length} asesmen • ${tayang} tayang${perhatian > 0 ? ` • ${perhatian} perlu perhatian` : ""}`
         }
         actions={
           <button
@@ -690,12 +806,42 @@ export default function ManageAssessmentsPage() {
         </div>
       )}
 
+      {/* Cari dan filter bidang */}
+      {!loading && items.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 mb-4">
+          <div className="relative">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Cari asesmen..."
+              className="w-60 border border-primary-100 rounded-xl pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-300 bg-white"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {["semua", ...bidangList].map((n) => (
+              <button
+                key={n}
+                onClick={() => setBidang(n)}
+                className={`text-xs font-semibold px-3 py-2 rounded-full border transition-colors ${
+                  bidang === n
+                    ? "bg-primary-700 text-white border-primary-700"
+                    : "bg-white text-ink border-primary-100 hover:border-primary-300"
+                }`}
+              >
+                {n === "semua" ? "Semua" : n}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {loading ? (
-        <div className="grid sm:grid-cols-2 gap-4">
-          {[0, 1, 2, 3].map((i) => (
+        <div className="flex flex-col gap-3">
+          {[0, 1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="h-56 rounded-2xl bg-gradient-to-r from-primary-50 via-primary-100 to-primary-50 bg-[length:200%_100%] animate-shimmer"
+              className="h-14 rounded-xl bg-gradient-to-r from-primary-50 via-primary-100 to-primary-50 bg-[length:200%_100%] animate-shimmer"
             />
           ))}
         </div>
@@ -703,102 +849,191 @@ export default function ManageAssessmentsPage() {
         <div className="bg-white border border-primary-100 rounded-2xl">
           <EmptyState icon={ClipboardList} text='Belum ada asesmen. Klik "Tambah Asesmen" untuk membuat.' />
         </div>
+      ) : groups.length === 0 ? (
+        <div className="bg-white border border-primary-100 rounded-2xl p-10 text-center text-sm text-muted">
+          Tidak ada asesmen yang cocok.
+        </div>
       ) : (
-        <div className="grid sm:grid-cols-2 gap-4">
-          {items.map((a, i) => (
-            <div
-              key={a.id}
-              className={`flex flex-col bg-white border border-primary-100 rounded-2xl p-5 animate-fadeUp transition-opacity ${
-                a.is_active ? "" : "opacity-60"
-              }`}
-              style={{ animationDelay: `${i * 60}ms` }}
-            >
-              <div className="min-w-0 mb-2">
-                <h3 className="font-bold text-ink leading-snug">{a.title}</h3>
-                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                  <span className="bg-primary-50 text-primary-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
-                    {typeLabel(a.assessment_type)}
-                  </span>
-                  {serviceName(a.service_id) && (
-                    <span className="bg-surface text-muted text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
-                      {serviceName(a.service_id)}
-                    </span>
-                  )}
-                  {a.duration_minutes && (
-                    <span className="flex items-center gap-1 bg-surface text-muted text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
-                      <Clock size={11} />
-                      {a.duration_minutes} menit
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <p className="text-sm text-muted leading-relaxed line-clamp-2 min-h-[2.5rem]">
-                {a.description || "Belum ada deskripsi."}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-1.5 mt-3 mb-4">
-                {a.tingkat.length === 0 ? (
-                  <span className="text-xs text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full font-semibold">
-                    Belum ada tingkat
-                  </span>
-                ) : (
-                  a.tingkat.map((t) => (
-                    <span
-                      key={t}
-                      className="text-xs font-semibold text-primary-800 bg-primary-50 px-2.5 py-1 rounded-full"
-                    >
-                      Kelas {ROMAWI[t]}
-                    </span>
-                  ))
-                )}
-                <span
-                  className={`text-xs px-2.5 py-1 rounded-full font-semibold ${
-                    a.materi || a.tata_cara ? "text-primary-700 bg-primary-50" : "text-muted bg-surface"
-                  }`}
-                >
-                  {a.materi || a.tata_cara ? "Materi terisi" : "Materi kosong"}
+        <div className="bg-white border border-primary-100 rounded-2xl overflow-x-auto">
+          <div className="min-w-[720px]">
+            {/* Header kolom */}
+            <div className={`${GRID} px-4 py-3 text-xs font-semibold text-muted border-b border-primary-50 bg-surface/60`}>
+              <span>Asesmen</span>
+              <span className="text-center">Soal</span>
+              {TINGKAT_LIST.map((t) => (
+                <span key={t} className="text-center">
+                  Kelas {ROMAWI[t]}
+                  <span className="block font-normal">{items.filter((a) => a.tingkat.includes(t)).length} asesmen</span>
                 </span>
-              </div>
+              ))}
+              <span className="text-center">Tayang</span>
+            </div>
 
-              <div className="flex items-center justify-between gap-2 mt-auto pt-4 border-t border-primary-50">
-                <label className="flex items-center gap-2.5 text-sm text-ink font-medium">
-                  <Switch
-                    on={a.is_active}
-                    disabled={togglingId === a.id}
-                    onChange={(v) => handleToggle(a, v)}
-                  />
-                  {a.is_active ? "Aktif" : "Nonaktif"}
-                </label>
-                <div className="flex items-center gap-2">
-                  {a.assessment_type === "form" && (
-                    <Link
-                      href={`/admin/assessments/${a.id}/builder`}
-                      className="flex items-center gap-1.5 text-sm font-semibold text-white bg-primary-700 hover:bg-primary-800 px-3 py-2 rounded-lg transition-colors"
+            {groups.map((g) => (
+              <div key={g.nama}>
+                <div className="px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-primary-800 bg-primary-50/70">
+                  {g.nama} · {g.list.length}
+                </div>
+                {g.list.map((a) => {
+                  const n = soalOf(a.id);
+                  const kunciTayang = !a.is_active && n === 0;
+                  return (
+                    <div
+                      key={a.id}
+                      className={`${GRID} px-4 py-3 border-b border-primary-50 last:border-b-0 hover:bg-surface/50 transition-colors ${
+                        a.is_active ? "" : "bg-gray-50/70"
+                      }`}
                     >
-                      <FileText size={14} />
-                      Susun Form
-                    </Link>
+                      <button onClick={() => setSelectedId(a.id)} className="text-left min-w-0">
+                        <span className={`block text-sm font-semibold truncate ${a.is_active ? "text-ink" : "text-muted"}`}>
+                          {a.title}
+                        </span>
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted mt-0.5">
+                          <span>{typeLabel(a.assessment_type)}</span>
+                          {a.duration_minutes && <span>· {a.duration_minutes} menit</span>}
+                          {n === 0 && <Warn>Belum ada soal</Warn>}
+                          {a.tingkat.length === 0 && <Warn>Belum ada tingkat</Warn>}
+                        </span>
+                      </button>
+
+                      <span className={`text-center text-sm font-semibold ${n === 0 ? "text-amber-700" : "text-ink"}`}>
+                        {n}
+                      </span>
+
+                      {TINGKAT_LIST.map((t) => {
+                        const on = a.tingkat.includes(t);
+                        return (
+                          <div key={t} className="flex justify-center">
+                            <button
+                              type="button"
+                              onClick={() => handleTingkat(a, t)}
+                              disabled={busy.has(`${a.id}:${t}`)}
+                              aria-pressed={on}
+                              aria-label={`Kelas ${ROMAWI[t]} untuk ${a.title}`}
+                              className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors disabled:opacity-60 ${
+                                on
+                                  ? "bg-primary-700 border-primary-700 text-white"
+                                  : "bg-white border-primary-100 text-transparent hover:border-primary-300 hover:text-primary-300"
+                              }`}
+                            >
+                              <Check size={16} />
+                            </button>
+                          </div>
+                        );
+                      })}
+
+                      <div className="flex justify-center" title={kunciTayang ? "Tambahkan soal dulu" : undefined}>
+                        <Switch
+                          on={a.is_active}
+                          disabled={busy.has(`${a.id}:aktif`) || kunciTayang}
+                          onChange={(v) => handleToggle(a, v)}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!loading && items.length > 0 && (
+        <p className="text-xs text-muted mt-3">
+          Klik kotak kelas untuk mengatur tingkat yang mendapat asesmen. Klik judul untuk membuka detail.
+        </p>
+      )}
+
+      {/* Panel detail dari sisi kanan */}
+      {selected && (
+        <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={() => setSelectedId(null)}>
+          <aside
+            className="w-full max-w-sm h-full bg-white shadow-2xl p-6 overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-lg font-extrabold text-ink leading-snug">{selected.title}</h2>
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  <span className="bg-primary-50 text-primary-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
+                    {typeLabel(selected.assessment_type)}
+                  </span>
+                  <span className="bg-surface text-muted text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
+                    {serviceName(selected.service_id)}
+                  </span>
+                  {selected.duration_minutes && (
+                    <span className="bg-surface text-muted text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
+                      {selected.duration_minutes} menit
+                    </span>
                   )}
-                  <button
-                    onClick={() => setModal(a)}
-                    className="flex items-center gap-1.5 text-sm font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 px-3 py-2 rounded-lg transition-colors"
-                  >
-                    <Pencil size={14} />
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => setToDelete(a)}
-                    aria-label={`Hapus ${a.title}`}
-                    title="Hapus asesmen"
-                    className="flex items-center justify-center text-red-600 bg-red-50 hover:bg-red-100 w-9 h-9 rounded-lg transition-colors"
-                  >
-                    <Trash2 size={15} />
-                  </button>
                 </div>
               </div>
+              <button onClick={() => setSelectedId(null)} aria-label="Tutup" className="text-muted hover:text-ink">
+                <X size={20} />
+              </button>
             </div>
-          ))}
+
+            <p className="text-sm text-muted leading-relaxed mt-4">{selected.description || "Belum ada deskripsi."}</p>
+            {TYPE_INFO[selected.assessment_type]?.hint && (
+              <p className="text-xs text-muted leading-relaxed bg-surface rounded-xl px-3 py-2.5 mt-3">
+                {TYPE_INFO[selected.assessment_type].hint}
+              </p>
+            )}
+
+            <dl className="mt-5 flex flex-col gap-2.5 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-muted">Jumlah soal</dt>
+                <dd className={`font-semibold ${soalOf(selected.id) === 0 ? "text-amber-700" : "text-ink"}`}>
+                  {soalOf(selected.id)}
+                </dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted">Berlaku untuk</dt>
+                <dd className="font-semibold text-ink">
+                  {selected.tingkat.length ? selected.tingkat.map((t) => ROMAWI[t]).join(", ") : "Belum ada tingkat"}
+                </dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted">Materi dan tata cara</dt>
+                <dd className="font-semibold text-ink">{selected.materi || selected.tata_cara ? "Terisi" : "Kosong"}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted">Status</dt>
+                <dd className="font-semibold text-ink">{selected.is_active ? "Tayang ke siswa" : "Disembunyikan"}</dd>
+              </div>
+            </dl>
+
+            <div className="flex flex-col gap-2 mt-6">
+              {selected.assessment_type === "form" && (
+                <Link
+                  href={`/admin/assessments/${selected.id}/builder`}
+                  className="flex items-center justify-center gap-2 text-sm font-semibold text-white bg-primary-700 hover:bg-primary-800 py-3 rounded-xl transition-colors"
+                >
+                  <FileText size={15} />
+                  Susun Form
+                </Link>
+              )}
+              <button
+                onClick={() => setModal(selected)}
+                className="flex items-center justify-center gap-2 text-sm font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 py-3 rounded-xl transition-colors"
+              >
+                <Pencil size={15} />
+                Edit asesmen
+              </button>
+            </div>
+
+            <div className="mt-8 rounded-xl border border-red-100 bg-red-50/50 p-4">
+              <p className="text-sm font-bold text-red-700">Hapus asesmen</p>
+              <p className="text-xs text-muted mt-1">Soal dan hasil siswa ikut terhapus permanen.</p>
+              <button
+                onClick={() => setToDelete(selected)}
+                className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-red-600 bg-white border border-red-200 hover:bg-red-50 px-3 py-2 rounded-lg"
+              >
+                <Trash2 size={14} />
+                Hapus asesmen ini
+              </button>
+            </div>
+          </aside>
         </div>
       )}
 
@@ -812,7 +1047,27 @@ export default function ManageAssessmentsPage() {
       )}
 
       {toDelete && (
-        <DeleteModal item={toDelete} onClose={() => setToDelete(null)} onDeleted={load} />
+        <DeleteModal
+          item={toDelete}
+          soal={soalOf(toDelete.id)}
+          isSuperAdmin={isSuperAdmin}
+          onClose={() => setToDelete(null)}
+          onDeleted={() => {
+            setSelectedId(null);
+            load();
+            showToast("Asesmen dihapus");
+          }}
+        />
+      )}
+
+      {toast && (
+        <div
+          className={`fixed bottom-6 right-6 z-[70] flex items-center gap-2 text-white text-sm font-semibold px-4 py-3 rounded-xl shadow-lg ${
+            toast.error ? "bg-red-600" : "bg-gray-900"
+          }`}
+        >
+          {toast.error ? <AlertTriangle size={16} /> : <Check size={16} />} {toast.msg}
+        </div>
       )}
     </div>
   );

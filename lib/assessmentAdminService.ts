@@ -347,3 +347,49 @@ export async function deleteAssessment(id: string) {
   const { error } = await supabase.rpc("delete_assessment", { p_id: id });
   if (error) throw error;
 }
+
+/** Jumlah soal per asesmen (id asesmen -> jumlah). Dibaca bertahap karena batas 1000 baris per permintaan. */
+export async function fetchSoalCounts(): Promise<Record<string, number>> {
+  const PAGE = 1000;
+  const counts: Record<string, number> = {};
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("questions")
+      .select("id, assessment_id")
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    (data ?? []).forEach((r: any) => {
+      counts[r.assessment_id] = (counts[r.assessment_id] ?? 0) + 1;
+    });
+    if (!data || data.length < PAGE) break;
+  }
+  return counts;
+}
+
+/** Menyalakan atau mematikan satu tingkat kelas untuk satu asesmen (satu baris di assessment_tingkat). */
+export async function setAssessmentTingkat(assessmentId: string, tingkat: number, on: boolean) {
+  if (on) {
+    const { error } = await supabase
+      .from("assessment_tingkat")
+      .upsert({ assessment_id: assessmentId, tingkat }, { onConflict: "assessment_id,tingkat" });
+    if (error) throw error;
+  } else {
+    const { error } = await supabase
+      .from("assessment_tingkat")
+      .delete()
+      .eq("assessment_id", assessmentId)
+      .eq("tingkat", tingkat);
+    if (error) throw error;
+  }
+}
+
+/** Jumlah hasil asesmen siswa yang terlihat oleh pengguna ini (dipakai untuk peringatan sebelum menghapus). */
+export async function countHasilAsesmen(assessmentId: string): Promise<number> {
+  const { count, error } = await supabase
+    .from("assessment_results")
+    .select("id", { count: "exact", head: true })
+    .eq("assessment_id", assessmentId);
+  if (error) throw error;
+  return count ?? 0;
+}
